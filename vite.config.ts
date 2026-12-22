@@ -55,9 +55,23 @@ export default defineConfig(() => {
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
-          globIgnores: ['**/assets/aistudio/image_*.png'],
+          globIgnores: ['**/assets/aistudio/*'],
           navigateFallbackDenylist: [/^\/api\//, /^\/__\/auth\//, /^\/__/],
           runtimeCaching: [
+            {
+              urlPattern: /\/assets\/aistudio\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'aura-aistudio-assets',
+                expiration: {
+                  maxEntries: 12,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',

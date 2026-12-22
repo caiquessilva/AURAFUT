@@ -525,8 +525,18 @@ export function AdminConsoleView({
       await signInWithPopup(auth, googleProvider);
       await onRefreshDatabase();
       onToast('Conta Google administradora conectada!');
-    } catch {
-      onToast('Não foi possível conectar com o Google.');
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code || '';
+      console.error('[Admin Google Sign-In]', code || 'unknown', err);
+      onToast(
+        code === 'auth/popup-blocked'
+          ? 'Pop-up bloqueado pelo navegador. Permita pop-ups e tente novamente.'
+          : code === 'auth/unauthorized-domain'
+          ? 'Domínio não autorizado no Firebase Authentication.'
+          : code
+          ? `Não foi possível conectar com o Google (${code}).`
+          : 'Não foi possível conectar com o Google.'
+      );
     } finally {
       setFbConnecting(false);
     }

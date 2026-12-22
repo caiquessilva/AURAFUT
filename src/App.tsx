@@ -1105,8 +1105,18 @@ function ArenaAppContent() {
                   const cred = await signInWithPopup(auth, googleProvider);
                   await loadWorkspaceData(cred.user);
                   showToast('Banco em nuvem sincronizado com o modo Admin!');
-                } catch {
-                  showToast('Não foi possível conectar com o Google Admin.');
+                } catch (err: unknown) {
+                  const code = (err as { code?: string })?.code || '';
+                  console.error('[Admin Banner Google Sign-In]', code || 'unknown', err);
+                  showToast(
+                    code === 'auth/popup-blocked'
+                      ? 'Pop-up bloqueado pelo navegador. Permita pop-ups e tente novamente.'
+                      : code === 'auth/unauthorized-domain'
+                      ? 'Domínio não autorizado no Firebase Authentication.'
+                      : code
+                      ? `Não foi possível conectar com o Google Admin (${code}).`
+                      : 'Não foi possível conectar com o Google Admin.'
+                  );
                 }
               }}
               className="min-h-[40px] px-4 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] text-[#0B0E14] text-xs font-bold whitespace-nowrap shrink-0 transition-colors"

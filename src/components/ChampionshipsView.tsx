@@ -2402,12 +2402,19 @@ export function ChampionshipsView({
       await onRefreshData();
       onToast(`Campeonato "${target.name}" excluído com sucesso.`);
     } catch (err) {
+      const code = (err as { code?: string })?.code || '';
       const msg =
-        err instanceof Error
+        code === 'permission-denied'
+          ? 'Sem permissão para excluir este campeonato. Confirme se você entrou com a conta proprietária verificada.'
+          : err instanceof Error
           ? err.message
           : 'Não foi possível excluir o campeonato agora. Verifique sua conexão e tente novamente.';
       setDeleteChampError(msg);
-      handleFirestoreError(err, OperationType.DELETE, `championships/${target.id}`);
+      try {
+        handleFirestoreError(err, OperationType.DELETE, `championships/${target.id}`);
+      } catch {
+        // Logged via handleFirestoreError without crashing the UI with an unhandled rejection
+      }
     } finally {
       setDeletingChamp(false);
     }
