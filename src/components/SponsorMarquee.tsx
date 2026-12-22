@@ -13,6 +13,46 @@ import {
   X,
 } from 'lucide-react';
 
+interface OfficialSponsor {
+  id: string;
+  name: string;
+  subtitle: string;
+  tag: string;
+  imageUrl: string;
+  alt: string;
+  frameShape: 'circle' | 'rounded';
+  imgClass: string;
+  imgFit: 'cover' | 'contain';
+  scaleClass: string;
+}
+
+const OFFICIAL_SPONSORS: OfficialSponsor[] = [
+  {
+    id: 'ffc',
+    name: 'FFC',
+    subtitle: 'Patrocinador Oficial · Desde 25/01/2013',
+    tag: 'Apoio oficial',
+    imageUrl: '/assets/aistudio/356224001_855826536221130_6807251853497540449_n_afc5b67b.jpg',
+    alt: 'Escudo do patrocinador oficial FFC',
+    frameShape: 'circle',
+    imgClass: 'aura-sponsor-img-ffc',
+    imgFit: 'cover',
+    scaleClass: 'scale-[1.03]',
+  },
+  {
+    id: 'll-lanches',
+    name: 'L&L Lanches',
+    subtitle: 'Sabor em Alta Velocidade · Parceiro Oficial',
+    tag: 'Alimentação oficial',
+    imageUrl: '/assets/aistudio/L_L_Lanches__Sabor_em_Alta_Velocidade_425e6a75.png',
+    alt: 'Logo do patrocinador oficial L&L Lanches',
+    frameShape: 'rounded',
+    imgClass: 'aura-sponsor-img-ll',
+    imgFit: 'contain',
+    scaleClass: 'scale-[1.02]',
+  },
+];
+
 interface SponsorSlot {
   id: string;
   label: string;
@@ -30,11 +70,11 @@ const SPONSOR_SLOTS: SponsorSlot[] = [
 ];
 
 const PARALLAX_STATEMENTS: string[] = [
-  'SUA MARCA NO CENTRO DO JOGO',
+  'FFC · PARCEIRO OFICIAL',
+  'L&L LANCHES · SABOR EM ALTA VELOCIDADE',
   'FUTSAL · SOCIETY · CAMPO',
   'DESTAQUE NA TABELA & NOS AVISOS',
   'PÚBLICO REAL DENTRO DE QUADRA',
-  'VISIBILIDADE EM CADA RODADA',
   'COTA DE PATROCÍNIO ABERTA',
 ];
 
@@ -91,7 +131,7 @@ export function SponsorMarquee({
       <section
         aria-label="Espaço para patrocinadores"
         className={`relative w-full overflow-hidden border-y border-[#232B3A] bg-[#07090C] ${
-          variant === 'auth' ? 'py-7 sm:py-9' : 'rounded-2xl border py-6 sm:py-7'
+          variant === 'auth' ? 'rounded-2xl border py-6 sm:py-8' : 'rounded-2xl border py-6 sm:py-7'
         }`}
       >
         {/* Subtle gold stadium light wash */}
@@ -103,15 +143,15 @@ export function SponsorMarquee({
         {/* Header Row */}
         <div
           className={`relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5 ${
-            variant === 'auth' ? 'max-w-7xl mx-auto px-5 sm:px-10 lg:px-12' : 'px-4 sm:px-6'
+            variant === 'auth' ? 'px-4 sm:px-6 lg:px-8' : 'px-4 sm:px-6'
           }`}
         >
           <div className="space-y-0.5 min-w-0">
             <p className="text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#F5B700]">
-              Vitrine de Patrocinadores
+              Patrocinadores Oficiais
             </p>
             <p className="font-display text-xl sm:text-2xl font-extrabold tracking-wide text-[#F8FAFC] leading-tight">
-              Coloque sua marca onde o jogo acontece.
+              Marcas que fortalecem o jogo dentro de quadra.
             </p>
           </div>
 
@@ -125,7 +165,48 @@ export function SponsorMarquee({
           </button>
         </div>
 
-        {/* Track 1: Primary Prestige Sponsor Slots (leftward pure CSS loop) */}
+        {/* Fixed Official Sponsors Grid (always visible on mobile, tablet & desktop) */}
+        <div
+          className={`relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-5 ${
+            variant === 'auth' ? 'px-4 sm:px-6 lg:px-8' : 'px-4 sm:px-6'
+          }`}
+        >
+          {OFFICIAL_SPONSORS.map((sponsor) => (
+            <div
+              key={sponsor.id}
+              className="aura-sponsor-official-card group rounded-2xl bg-[#151B26] border px-4 py-3.5 sm:px-5 sm:py-4 flex items-center gap-4"
+            >
+              <div
+                className={`relative w-[76px] h-[76px] sm:w-[88px] sm:h-[88px] shrink-0 overflow-hidden bg-black border-2 border-[#F5B700]/65 ring-1 ring-[#FDE68A]/25 shadow-[0_6px_22px_rgba(0,0,0,0.55)] flex items-center justify-center ${
+                  sponsor.frameShape === 'circle' ? 'rounded-full' : 'rounded-2xl p-1'
+                }`}
+              >
+                <img
+                  src={sponsor.imageUrl}
+                  alt={sponsor.alt}
+                  loading="lazy"
+                  className={`w-full h-full select-none pointer-events-none ${
+                    sponsor.imgFit === 'cover' ? 'object-cover' : 'object-contain'
+                  } ${sponsor.scaleClass} ${sponsor.imgClass}`}
+                />
+              </div>
+
+              <div className="relative z-10 min-w-0 flex-1 space-y-1">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#10B981]">
+                  {sponsor.tag}
+                </p>
+                <h3 className="font-display text-2xl sm:text-[26px] font-extrabold tracking-wide text-[#F8FAFC] leading-none truncate">
+                  {sponsor.name}
+                </h3>
+                <p className="text-xs text-[#94A3B8] leading-snug">
+                  {sponsor.subtitle}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Track 1: Official Sponsors + Open Sponsorship Slots (leftward pure CSS loop) */}
         <div className="aura-marquee-viewport py-1.5">
           <div className="aura-marquee-track-left gap-3 sm:gap-4 pr-3 sm:pr-4">
             {[0, 1].map((dup) => (
@@ -134,6 +215,37 @@ export function SponsorMarquee({
                 aria-hidden={dup === 1}
                 className="flex items-stretch gap-3 sm:gap-4 shrink-0"
               >
+                {OFFICIAL_SPONSORS.map((sponsor) => (
+                  <div
+                    key={`${dup}-official-${sponsor.id}`}
+                    className="aura-sponsor-slot min-w-[215px] sm:min-w-[245px] px-4 sm:px-5 py-3 sm:py-3.5 rounded-xl bg-[#151B26] border border-[#F5B700]/45 flex items-center gap-3.5 shrink-0"
+                  >
+                    <span
+                      className={`w-10 h-10 bg-black border border-[#F5B700]/60 overflow-hidden flex items-center justify-center shrink-0 ${
+                        sponsor.frameShape === 'circle' ? 'rounded-full' : 'rounded-lg p-0.5'
+                      }`}
+                    >
+                      <img
+                        src={sponsor.imageUrl}
+                        alt=""
+                        aria-hidden="true"
+                        loading="lazy"
+                        className={`w-full h-full select-none pointer-events-none ${
+                          sponsor.imgFit === 'cover' ? 'object-cover' : 'object-contain'
+                        } ${sponsor.imgClass}`}
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-display text-lg sm:text-xl font-extrabold tracking-[0.06em] text-[#F8FAFC] leading-none whitespace-nowrap">
+                        {sponsor.name}
+                      </span>
+                      <span className="block text-[11px] text-[#10B981] font-semibold mt-1 whitespace-nowrap">
+                        {sponsor.tag}
+                      </span>
+                    </span>
+                  </div>
+                ))}
+
                 {SPONSOR_SLOTS.map(({ id, label, tag, Icon }) => (
                   <button
                     key={`${dup}-${id}`}

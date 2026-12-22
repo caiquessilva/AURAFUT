@@ -565,6 +565,72 @@ html[data-theme="light"] .aura-sponsor-slot:hover {
   box-shadow: 0 10px 24px rgba(154, 107, 0, 0.14);
 }
 
+.aura-sponsor-official-card {
+  position: relative;
+  overflow: hidden;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  border-color: rgba(245, 183, 0, 0.35);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38);
+}
+
+.aura-sponsor-official-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 80% 70% at 15% 50%,
+    rgba(245, 183, 0, 0.12),
+    transparent 65%
+  );
+  pointer-events: none;
+}
+
+.aura-sponsor-official-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(245, 183, 0, 0.85);
+  box-shadow: 0 14px 34px rgba(245, 183, 0, 0.16);
+}
+
+html[data-theme="light"] .aura-sponsor-official-card {
+  border-color: rgba(154, 107, 0, 0.3);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="light"] .aura-sponsor-official-card::before {
+  background: radial-gradient(
+    ellipse 80% 70% at 15% 50%,
+    rgba(245, 183, 0, 0.1),
+    transparent 65%
+  );
+}
+
+html[data-theme="light"] .aura-sponsor-official-card:hover {
+  border-color: rgba(154, 107, 0, 0.7);
+  box-shadow: 0 12px 26px rgba(154, 107, 0, 0.14);
+}
+
+.aura-sponsor-img-ffc {
+  filter: grayscale(0.45) contrast(1.06) brightness(0.96);
+  transition: filter 280ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aura-sponsor-official-card:hover .aura-sponsor-img-ffc {
+  filter: grayscale(0) contrast(1.04) brightness(1);
+  transform: scale(1.07);
+}
+
+.aura-sponsor-img-ll {
+  filter: saturate(0.84) contrast(1.08) brightness(0.98);
+  transition: filter 280ms ease, transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.aura-sponsor-official-card:hover .aura-sponsor-img-ll {
+  filter: saturate(1.04) contrast(1.06) brightness(1.02);
+  transform: scale(1.05);
+}
+
 .aura-marquee-outline {
   color: transparent;
   -webkit-text-stroke: 1px rgba(245, 183, 0, 0.55);
