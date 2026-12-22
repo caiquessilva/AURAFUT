@@ -1,0 +1,8 @@
+{
+  "name": "AURA FUT — Gestão de Campeonatos",
+  "description": "AURA FUT: organizador mobile-first de campeonatos de futebol, cadastro de times com brasão e disponibilidade de jogos, tabelas e central de avisos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

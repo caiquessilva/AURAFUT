@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="black" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover"
+    />
+    <title>AURA FUT — Gestão de Campeonatos</title>
+    <meta name="description" content="AURA FUT: organize campeonatos de futebol, cadastre seu time com brasão e horários disponíveis, acompanhe tabelas e receba avisos de jogos." />
+    <meta property="og:title" content="AURA FUT — Gestão de Campeonatos" />
+    <meta property="og:description" content="AURA FUT: organize campeonatos de futebol, cadastre seu time com brasão e horários disponíveis, acompanhe tabelas e receba avisos de jogos." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/assets/aistudio/Gemini_Generated_Image_j8kx8nj8kx8nj8kx_fcca7612.jpeg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="AURA FUT" />
+    <meta name="format-detection" content="telephone=no" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('aurafut_theme');
+          var mode = saved === 'light' ? 'light' : 'black';
+          document.documentElement.dataset.theme = mode;
+          if (mode === 'black') {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', mode === 'light' ? '#F4F5F7' : '#000000');
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-[#0B0E14] text-[#F8FAFC] antialiased selection:bg-[#F5B700]/30 selection:text-[#F8FAFC]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
