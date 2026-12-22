@@ -131,7 +131,9 @@ export function AuthView({
   useEffect(() => {
     ensureIntroPlaying();
 
-    const unlockAudio = () => {
+    const unlockAudio = (ev: Event) => {
+      const target = ev.target as HTMLElement | null;
+      if (target?.closest?.('[data-google-auth="true"]')) return;
       ensureIntroPlaying();
     };
 
@@ -161,32 +163,52 @@ export function AuthView({
     const privateRef = doc(db, 'users', uid, 'private', 'info');
 
     try {
-      const existing = await getDoc(publicRef);
-      if (!existing.exists()) {
+      const [existingPub, existingPriv] = await Promise.all([
+        getDoc(publicRef),
+        getDoc(privateRef),
+      ]);
+      if (!existingPub.exists() || !existingPriv.exists()) {
         const batch = writeBatch(db);
         const safeName = sanitizeText(userDisplayName || 'Capitao', LIMITS.USERNAME_MAX);
         const resolvedName = safeName.length >= LIMITS.USERNAME_MIN ? safeName : 'Capitao';
-        const safeEmail = sanitizeText(userEmail, LIMITS.EMAIL_MAX);
+        const safeEmail = isValidEmail(userEmail)
+          ? sanitizeText(userEmail, LIMITS.EMAIL_MAX)
+          : 'capitao@aurafut.app';
 
-        batch.set(publicRef, {
-          uid,
-          username: resolvedName,
-          teamId: '',
-          profileMode: 'team_manager',
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
+        if (!existingPub.exists()) {
+          batch.set(publicRef, {
+            uid,
+            username: resolvedName,
+            teamId: '',
+            profileMode: 'team_manager',
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
 
-        batch.set(privateRef, {
-          uid,
-          email: safeEmail,
-          notifyGames: gamesOptIn,
-          notifyNewsletter: newsletterOptIn,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
+        if (!existingPriv.exists()) {
+          batch.set(privateRef, {
+            uid,
+            email: safeEmail,
+            notifyGames: gamesOptIn,
+            notifyNewsletter: newsletterOptIn,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
 
-        await batch.commit();
+        try {
+          await batch.commit();
+        } catch (commitErr) {
+          // Concurrent bootstrap from App.tsx may have created docs first; verify before failing
+          const [checkPub, checkPriv] = await Promise.all([
+            getDoc(publicRef).catch(() => null),
+            getDoc(privateRef).catch(() => null),
+          ]);
+          if (!checkPub?.exists() || !checkPriv?.exists()) {
+            throw commitErr;
+          }
+        }
       }
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, `users/${uid}`);
@@ -420,25 +442,41 @@ export function AuthView({
     setLoading(true);
     try {
       const cred = await signInWithPopup(auth, googleProvider);
+
       const preferredName =
         mode === 'register' && username.trim().length >= LIMITS.USERNAME_MIN
           ? sanitizeText(username, LIMITS.USERNAME_MAX)
           : cred.user.displayName || cred.user.email?.split('@')[0] || 'Capitao';
-      await ensureUserDocuments(
-        cred.user.uid,
-        preferredName,
-        cred.user.email || '',
-        notifyGames,
-        notifyNewsletter
-      );
-      if (preferredName.length >= LIMITS.USERNAME_MIN) {
-        const idToken = await cred.user.getIdToken();
-        await syncUsernameMapping(idToken, preferredName);
+
+      // Never disguise post-login profile sync errors as a Google Sign-In failure;
+      // App.tsx also ensures user docs exist idempotently once auth state updates.
+      try {
+        await ensureUserDocuments(
+          cred.user.uid,
+          preferredName,
+          cred.user.email || '',
+          notifyGames,
+          notifyNewsletter
+        );
+      } catch (syncErr) {
+        console.error('[Google Sign-In] Falha ao sincronizar perfil inicial:', syncErr);
       }
+
+      if (preferredName.length >= LIMITS.USERNAME_MIN) {
+        try {
+          const idToken = await cred.user.getIdToken();
+          await syncUsernameMapping(idToken, preferredName);
+        } catch {
+          // Non-blocking mapping sync
+        }
+      }
+
       stopIntro();
       onAuthenticated();
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
+      console.error('[Google Sign-In]', code || 'unknown', err);
+
       if (code === 'auth/popup-blocked') {
         setErrorMsg(
           'O navegador bloqueou a janela do Google. Permita pop-ups para este site e toque novamente.'
@@ -447,8 +485,38 @@ export function AuthView({
         setErrorMsg(
           'Este endereço ainda não está autorizado para login Google. Avise o administrador.'
         );
-      } else if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-        setErrorMsg('Não foi possível entrar com o Google neste momento. Tente novamente.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setErrorMsg(
+          'O login com Google está desativado no servidor neste momento. Avise o administrador ou use e-mail e senha.'
+        );
+      } else if (code === 'auth/account-exists-with-different-credential') {
+        setErrorMsg(
+          'Já existe uma conta cadastrada com este e-mail usando senha. Entre com e-mail e senha.'
+        );
+      } else if (code === 'auth/user-disabled') {
+        setErrorMsg('Esta conta Google foi desativada no sistema.');
+      } else if (code === 'auth/network-request-failed') {
+        setErrorMsg(
+          'Falha de conexão ao tentar abrir o Google. Verifique sua internet e tente novamente.'
+        );
+      } else if (code === 'auth/web-storage-unsupported') {
+        setErrorMsg(
+          'Seu navegador bloqueou cookies ou armazenamento necessário para entrar com Google. Desative o bloqueio de cookies ou abra em outro navegador.'
+        );
+      } else if (code === 'auth/internal-error') {
+        setErrorMsg(
+          'Erro interno ao abrir o login Google. Recarregue a página ou tente abrir o app fora do modo anônimo/embutido.'
+        );
+      } else if (code === 'auth/popup-closed-by-user') {
+        setErrorMsg(
+          'A janela do Google foi fechada antes de concluir o acesso. Toque novamente para escolher sua conta.'
+        );
+      } else if (code !== 'auth/cancelled-popup-request') {
+        setErrorMsg(
+          code
+            ? `Não foi possível entrar com o Google (${code}). Tente novamente.`
+            : 'Não foi possível entrar com o Google neste momento. Tente novamente.'
+        );
       }
     } finally {
       setLoading(false);
@@ -653,6 +721,7 @@ export function AuthView({
               {/* Primary Instant Access via Google (always active on Android, iOS & PC) */}
               <button
                 type="button"
+                data-google-auth="true"
                 disabled={loading}
                 onClick={handleGoogleSignIn}
                 className="solo-cta-google w-full min-h-[50px] rounded-xl text-[#0B0E14] font-extrabold text-sm tracking-wide flex items-center justify-center gap-2.5 hover:brightness-105 active:scale-[0.99] transition-all disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
@@ -827,6 +896,7 @@ export function AuthView({
                     {providerHelp && (
                       <button
                         type="button"
+                        data-google-auth="true"
                         disabled={loading}
                         onClick={handleGoogleSignIn}
                         className="w-full min-h-[42px] rounded-lg bg-[#F5B700] text-[#0B0E14] font-bold text-xs flex items-center justify-center gap-2 hover:bg-[#D9A300] transition-colors cursor-pointer disabled:opacity-60"

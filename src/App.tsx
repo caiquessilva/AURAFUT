@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
 import {
   onAuthStateChanged,
@@ -67,6 +67,7 @@ import { useTheme } from './lib/theme';
 import {
   generateSafeId,
   isRootOwnerEmail,
+  isValidEmail,
   LIMITS,
   parsePrivateInviteToken,
   sanitizeText,
@@ -80,6 +81,8 @@ function ArenaAppContent() {
   const [authReady, setAuthReady] = useState(false);
   const [firebaseUser, setFirebaseUser] = useState<User | null>(null);
   const [loadingData, setLoadingData] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+  const inFlightWorkspaceRef = useRef<{ uid: string; promise: Promise<void> } | null>(null);
 
   const [userPublic, setUserPublic] = useState<UserPublic | null>(null);
   const [userPrivate, setUserPrivate] = useState<UserPrivate | null>(null);
@@ -285,54 +288,74 @@ function ArenaAppContent() {
 
   const loadWorkspaceData = useCallback(
     async (user: User) => {
-      setLoadingData(true);
-      try {
-        const pubRef = doc(db, 'users', user.uid);
-        const privRef = doc(db, 'users', user.uid, 'private', 'info');
+      if (inFlightWorkspaceRef.current?.uid === user.uid) {
+        return inFlightWorkspaceRef.current.promise;
+      }
 
-        let pubSnap = await getDoc(pubRef);
-        let privSnap = await getDoc(privRef);
+      const task = (async () => {
+        setLoadingData(true);
+        setWorkspaceError(null);
+        try {
+          const pubRef = doc(db, 'users', user.uid);
+          const privRef = doc(db, 'users', user.uid, 'private', 'info');
 
-        if (!pubSnap.exists() || !privSnap.exists()) {
-          const batch = writeBatch(db);
-          const safeName = sanitizeText(
-            user.displayName || user.email?.split('@')[0] || 'Capitao',
-            LIMITS.USERNAME_MAX
-          );
-          const safeEmail = sanitizeText(
-            user.email || 'capitao@aurafut.app',
-            LIMITS.EMAIL_MAX
-          );
+          let [pubSnap, privSnap] = await Promise.all([
+            getDoc(pubRef),
+            getDoc(privRef),
+          ]);
 
-          if (!pubSnap.exists()) {
-            batch.set(pubRef, {
-              uid: user.uid,
-              username: safeName.length >= 2 ? safeName : 'Capitao',
-              teamId: '',
-              profileMode: 'team_manager',
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
+          if (!pubSnap.exists() || !privSnap.exists()) {
+            const batch = writeBatch(db);
+            const safeName = sanitizeText(
+              user.displayName || user.email?.split('@')[0] || 'Capitao',
+              LIMITS.USERNAME_MAX
+            );
+            const safeEmail =
+              user.email && isValidEmail(user.email)
+                ? sanitizeText(user.email, LIMITS.EMAIL_MAX)
+                : 'capitao@aurafut.app';
+
+            if (!pubSnap.exists()) {
+              batch.set(pubRef, {
+                uid: user.uid,
+                username: safeName.length >= 2 ? safeName : 'Capitao',
+                teamId: '',
+                profileMode: 'team_manager',
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
+            }
+            if (!privSnap.exists()) {
+              batch.set(privRef, {
+                uid: user.uid,
+                email: safeEmail,
+                notifyGames: true,
+                notifyNewsletter: true,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp(),
+              });
+            }
+            try {
+              await batch.commit();
+            } catch (commitErr) {
+              const [retryPub, retryPriv] = await Promise.all([
+                getDoc(pubRef).catch(() => null),
+                getDoc(privRef).catch(() => null),
+              ]);
+              if (!retryPub?.exists() || !retryPriv?.exists()) {
+                throw commitErr;
+              }
+            }
+            [pubSnap, privSnap] = await Promise.all([
+              getDoc(pubRef),
+              getDoc(privRef),
+            ]);
           }
-          if (!privSnap.exists()) {
-            batch.set(privRef, {
-              uid: user.uid,
-              email: safeEmail,
-              notifyGames: true,
-              notifyNewsletter: true,
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
-          }
-          await batch.commit();
-          pubSnap = await getDoc(pubRef);
-          privSnap = await getDoc(privRef);
-        }
 
-        const pubData = pubSnap.data() as UserPublic;
-        const privData = privSnap.data() as UserPrivate;
-        setUserPublic(pubData);
-        setUserPrivate(privData);
+          const pubData = pubSnap.data() as UserPublic;
+          const privData = privSnap.data() as UserPrivate;
+          setUserPublic(pubData);
+          setUserPrivate(privData);
 
         if (pubData.username) {
           user
@@ -526,10 +549,20 @@ function ArenaAppContent() {
 
         await loadNotifications(user.uid);
       } catch (err) {
-        handleFirestoreError(err, OperationType.GET, `users/${user.uid}`);
+        console.error('[Workspace Load]', err);
+        setWorkspaceError(
+          'Não foi possível carregar os dados da sua conta agora. Tente novamente.'
+        );
       } finally {
         setLoadingData(false);
+        if (inFlightWorkspaceRef.current?.uid === user.uid) {
+          inFlightWorkspaceRef.current = null;
+        }
       }
+      })();
+
+      inFlightWorkspaceRef.current = { uid: user.uid, promise: task };
+      return task;
     },
     [loadNotifications, showToast]
   );
@@ -762,7 +795,40 @@ function ArenaAppContent() {
   const myTeam = effectiveUserPublic.teamId ? teamsMap[effectiveUserPublic.teamId] || null : null;
 
   if (firebaseUser && (!userPublic || !userPrivate)) {
-    return null;
+    return (
+      <div className="min-h-dvh bg-[#0B0E14] text-[#F8FAFC] flex items-center justify-center p-6 pt-safe pb-safe">
+        <div className="w-full max-w-sm rounded-2xl bg-[#151B26] border border-[#232B3A] p-6 text-center space-y-4">
+          <div className="flex justify-center">
+            <BrandLogo variant="mark" className="w-12 h-12" />
+          </div>
+          {workspaceError && !loadingData ? (
+            <>
+              <p className="text-sm font-semibold text-[#F8FAFC]">{workspaceError}</p>
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={() => loadWorkspaceData(firebaseUser)}
+                  className="w-full min-h-[46px] rounded-xl bg-[#F5B700] hover:bg-[#D9A300] text-[#0B0E14] font-bold text-sm transition-colors cursor-pointer"
+                >
+                  Tentar novamente
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="w-full min-h-[42px] rounded-xl bg-[#0B0E14] border border-[#232B3A] text-[#94A3B8] hover:text-[#F8FAFC] font-semibold text-xs transition-colors cursor-pointer"
+                >
+                  Voltar para tela de login
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="text-xs sm:text-sm text-[#94A3B8]">
+              Preparando sua conta...
+            </p>
+          )}
+        </div>
+      </div>
+    );
   }
 
   // Optional team creation or editing screen (opened explicitly by user action)
