@@ -26,6 +26,7 @@ import { startUndergroundIntroAudio } from '../lib/authIntroAudio';
 import { AppGlobalConfig } from '../types';
 import { BRAND_LOGO_URL } from './BrandLogo';
 import { SponsorMarquee } from './SponsorMarquee';
+import { SponsorsView } from './SponsorsView';
 import { ThemeToggle } from './ThemeToggle';
 import { useTheme } from '../lib/theme';
 
@@ -79,6 +80,7 @@ export function AuthView({
   const [providerHelp, setProviderHelp] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [logoImgFailed, setLogoImgFailed] = useState(false);
+  const [showSponsors, setShowSponsors] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const isMutedRef = useRef(false);
   const introSessionRef = useRef<{
@@ -563,6 +565,16 @@ export function AuthView({
 
       {/* Standard Main Content Container (matches max-w-6xl shell of all other pages) */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-5 sm:space-y-6">
+        {showSponsors ? (
+          <SponsorsView
+            appName={appConfig.appName}
+            onBack={() => {
+              setShowSponsors(false);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        ) : (
+        <>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
           {/* Left Anime Key-Visual Arena Card (strictly official black, gold & emerald palette) */}
           <section className="relative lg:col-span-6 min-h-[250px] sm:min-h-[300px] lg:min-h-[580px] rounded-2xl overflow-hidden bg-black border border-[#F5B700]/35 shadow-[0_20px_50px_rgba(0,0,0,0.45)] flex flex-col justify-between p-5 sm:p-8 lg:p-10">
@@ -927,12 +939,21 @@ export function AuthView({
           </section>
         </div>
 
-        {/* Sponsor Marquee & Quiet Footer matching standard page rhythm */}
-        <SponsorMarquee variant="auth" appName={appConfig.appName} />
+        {/* Official Sponsors Card & Quiet Footer matching standard page rhythm */}
+        <SponsorMarquee
+          variant="auth"
+          appName={appConfig.appName}
+          onOpenSponsors={() => {
+            setShowSponsors(true);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
 
         <footer className="text-center text-xs text-[#94A3B8] pt-1 pb-2">
           {appConfig.appName} · Futebol de raiz com gestão organizada
         </footer>
+        </>
+        )}
       </main>
     </div>
   );

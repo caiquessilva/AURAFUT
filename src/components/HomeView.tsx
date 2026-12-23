@@ -32,6 +32,7 @@ interface HomeViewProps {
   onOpenTeamsDirectory: () => void;
   onOpenAgenda: () => void;
   onOpenNotifications: () => void;
+  onOpenSponsors: () => void;
 }
 
 export function HomeView({
@@ -53,6 +54,7 @@ export function HomeView({
   onOpenTeamsDirectory,
   onOpenAgenda,
   onOpenNotifications,
+  onOpenSponsors,
 }: HomeViewProps) {
   const isTeamOwner = Boolean(team && team.ownerId === uid);
   const showAuraView = auraModeActive && isAuraAuthorized;
@@ -247,7 +249,7 @@ export function HomeView({
 
         <PWAInstallButton />
 
-        <SponsorMarquee />
+        <SponsorMarquee onOpenSponsors={onOpenSponsors} />
       </div>
     );
   }
@@ -361,7 +363,7 @@ export function HomeView({
 
       <PWAInstallButton />
 
-      <SponsorMarquee />
+      <SponsorMarquee onOpenSponsors={onOpenSponsors} />
     </div>
   );
 }

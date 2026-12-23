@@ -60,6 +60,7 @@ import { NotificationsView } from './components/NotificationsView';
 import { AdminConsoleView } from './components/AdminConsoleView';
 import { AuraTeamsView } from './components/AuraTeamsView';
 import { UpdatesLogView } from './components/UpdatesLogView';
+import { SponsorsView } from './components/SponsorsView';
 import { BrandLogo } from './components/BrandLogo';
 import { ThemeToggle } from './components/ThemeToggle';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -75,7 +76,7 @@ import {
 import { GOOGLE_MAPS_API_KEY } from './lib/maps';
 import { enrollFictionalTeamsInChampionship } from './lib/sampleTeams';
 
-type NavTab = 'home' | 'championships' | 'agenda' | 'teams' | 'notifications' | 'updates' | 'admin';
+type NavTab = 'home' | 'championships' | 'agenda' | 'teams' | 'notifications' | 'sponsors' | 'updates' | 'admin';
 
 function ArenaAppContent() {
   const [authReady, setAuthReady] = useState(false);
@@ -947,6 +948,7 @@ function ArenaAppContent() {
                   id: 'notifications',
                   label: unreadCount > 0 ? `Avisos (${unreadCount})` : 'Avisos',
                 },
+                { id: 'sponsors', label: 'Patrocinar' },
                 { id: 'updates', label: 'Log' },
                 ...(isGlobalAdminSession ? [{ id: 'admin' as const, label: 'Admin' }] : []),
               ] as const
@@ -1174,6 +1176,7 @@ function ArenaAppContent() {
             }}
             onOpenAgenda={() => navigateTo('agenda')}
             onOpenNotifications={() => navigateTo('notifications')}
+            onOpenSponsors={() => navigateTo('sponsors')}
           />
         )}
 
@@ -1268,6 +1271,10 @@ function ArenaAppContent() {
             onBack={goBack}
             onToast={showToast}
           />
+        )}
+
+        {activeTab === 'sponsors' && (
+          <SponsorsView appName={appConfig.appName} onBack={goBack} />
         )}
 
         {activeTab === 'updates' && <UpdatesLogView onBack={goBack} />}
