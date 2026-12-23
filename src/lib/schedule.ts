@@ -843,7 +843,31 @@ export function computeStandings(
     });
 }
 
-export function downloadMatchIcs(match: MatchItem, championshipName: string) {
+export function daysUntilMatch(scheduledDay: string): number | null {
+  const iso = parseScheduledDayToIso(scheduledDay);
+  if (!iso) return null;
+  const todayIso = getBrasiliaTodayIso();
+  const [ty, tm, td] = todayIso.split('-').map((n) => parseInt(n, 10));
+  const [my, mm, md] = iso.split('-').map((n) => parseInt(n, 10));
+  if ([ty, tm, td, my, mm, md].some((n) => Number.isNaN(n))) return null;
+  const todayUtc = Date.UTC(ty, tm - 1, td, 12, 0, 0);
+  const matchUtc = Date.UTC(my, mm - 1, md, 12, 0, 0);
+  return Math.round((matchUtc - todayUtc) / (24 * 60 * 60 * 1000));
+}
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\r?\n/g, '\\n');
+}
+
+function buildMatchIcsEvent(
+  match: MatchItem,
+  championshipName: string,
+  reminderDaysBefore: 1 | 2 = 1
+): string {
   const iso = parseScheduledDayToIso(match.scheduledDay) || addDaysIso(getBrasiliaTodayIso(), 3);
   const [yStr, mStr, dStr] = iso.split('-');
   const timeMatch = match.scheduledTime.match(/(\d{1,2}):(\d{2})/);
@@ -862,30 +886,98 @@ export function downloadMatchIcs(match: MatchItem, championshipName: string) {
       dt.getUTCHours()
     )}${pad(dt.getUTCMinutes())}00Z`;
 
+  const leadLabel = reminderDaysBefore === 2 ? '2 dias antes' : '1 dia antes';
+  const summary = `${match.homeTeamName} x ${match.awayTeamName} (${championshipName})`;
+  const description = `Rodada ${match.round} · ${match.scheduledDay} às ${match.scheduledTime} (Horário de Brasília) · Mandante/Esquerda (${match.homeTeamName}): 2 coletes obrigatórios | Visitante/Direita (${match.awayTeamName}): 1 colete`;
+
+  return [
+    'BEGIN:VEVENT',
+    `UID:${match.id}@aurafut.app`,
+    `DTSTAMP:${fmtUtc(new Date())}`,
+    `DTSTART:${fmtUtc(startUtc)}`,
+    `DTEND:${fmtUtc(endUtc)}`,
+    `SUMMARY:${escapeIcsText(summary)}`,
+    `LOCATION:${escapeIcsText(match.location)}`,
+    `DESCRIPTION:${escapeIcsText(description)}`,
+    'BEGIN:VALARM',
+    `TRIGGER:-P${reminderDaysBefore}D`,
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escapeIcsText(`Lembrete (${leadLabel}): ${summary} em ${match.location}`)}`,
+    'END:VALARM',
+    'BEGIN:VALARM',
+    'TRIGGER:-PT2H',
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escapeIcsText(`É daqui a 2h! ${summary} às ${match.scheduledTime}`)}`,
+    'END:VALARM',
+    'END:VEVENT',
+  ].join('\r\n');
+}
+
+function triggerIcsDownload(icsContent: string, filename: string) {
+  const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function downloadMatchIcs(
+  match: MatchItem,
+  championshipName: string,
+  reminderDaysBefore: 1 | 2 = 1
+) {
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//AURA FUT//Campeonatos//PT',
-    'BEGIN:VEVENT',
-    `UID:${match.id}@aurafut.app`,
-    `DTSTART:${fmtUtc(startUtc)}`,
-    `DTEND:${fmtUtc(endUtc)}`,
-    `SUMMARY:${match.homeTeamName} x ${match.awayTeamName} (${championshipName})`,
-    `LOCATION:${match.location}`,
-    `DESCRIPTION:Rodada ${match.round} · ${match.scheduledDay} às ${match.scheduledTime} (Horário de Brasília) · Mandante/Esquerda (${match.homeTeamName}): 2 coletes obrigatórios | Visitante/Direita (${match.awayTeamName}): 1 colete`,
-    'END:VEVENT',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    buildMatchIcsEvent(match, championshipName, reminderDaysBefore),
     'END:VCALENDAR',
   ].join('\r\n');
 
-  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `jogo-rodada-${match.round}.ics`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  triggerIcsDownload(ics, `jogo-rodada-${match.round}.ics`);
+}
+
+export function downloadAllMatchesIcs(
+  matches: MatchItem[],
+  championshipNames: Record<string, string>,
+  reminderDaysBefore: 1 | 2 = 1,
+  fileLabel = 'jogos-aura-fut'
+): number {
+  const upcoming = matches.filter((m) => {
+    if (m.status !== 'scheduled') return false;
+    const diff = daysUntilMatch(m.scheduledDay);
+    return diff === null || diff >= 0;
+  });
+  if (upcoming.length === 0) return 0;
+
+  const events = upcoming.map((m) =>
+    buildMatchIcsEvent(m, championshipNames[m.championshipId] || 'Campeonato AURA FUT', reminderDaysBefore)
+  );
+
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//AURA FUT//Campeonatos//PT',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    `X-WR-CALNAME:${escapeIcsText('Jogos Oficiais · AURA FUT')}`,
+    'X-WR-TIMEZONE:America/Sao_Paulo',
+    ...events,
+    'END:VCALENDAR',
+  ].join('\r\n');
+
+  const safeName = fileLabel
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '') || 'jogos-aura-fut';
+  triggerIcsDownload(ics, `${safeName}.ics`);
+  return upcoming.length;
 }
 
 export type PenaltySide = 'home' | 'away';

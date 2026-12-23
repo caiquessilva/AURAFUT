@@ -169,13 +169,18 @@ service cloud.firestore {
 
     function isValidUserPrivate(data) {
       return data.keys().hasAll(['uid', 'email', 'notifyGames', 'notifyNewsletter', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['uid', 'email', 'notifyGames', 'notifyNewsletter', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'notifyGames', 'notifyNewsletter',
+          'reminderDaysBefore', 'whatsappPhone', 'createdAt', 'updatedAt'
+        ])
         && isValidId(data.uid)
         && data.uid == request.auth.uid
         && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
         && data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
         && data.notifyGames is bool
         && data.notifyNewsletter is bool
+        && (!('reminderDaysBefore' in data.keys()) || (data.reminderDaysBefore is int && data.reminderDaysBefore in [1, 2]))
+        && (!('whatsappPhone' in data.keys()) || (data.whatsappPhone is string && data.whatsappPhone.size() <= 20 && data.whatsappPhone.matches('^[0-9]*$')))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && data.updatedAt == request.time;
@@ -619,7 +624,8 @@ service cloud.firestore {
           && incoming().uid == existing().uid
           && incoming().createdAt == existing().createdAt
           && incoming().diff(existing()).affectedKeys().hasOnly([
-            'email', 'notifyGames', 'notifyNewsletter', 'updatedAt'
+            'email', 'notifyGames', 'notifyNewsletter',
+            'reminderDaysBefore', 'whatsappPhone', 'updatedAt'
           ]);
 
         allow delete: if false;

@@ -64,6 +64,15 @@
         "notifyNewsletter": {
           "type": "boolean"
         },
+        "reminderDaysBefore": {
+          "type": "integer",
+          "enum": [1, 2]
+        },
+        "whatsappPhone": {
+          "type": "string",
+          "maxLength": 20,
+          "pattern": "^[0-9]*$"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"

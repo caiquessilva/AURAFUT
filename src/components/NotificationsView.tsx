@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { sendEmailVerification } from 'firebase/auth';
 import {
   doc,
@@ -10,6 +10,7 @@ import {
 import {
   ArrowLeft,
   Bell,
+  BellRing,
   Calendar,
   CalendarPlus,
   Check,
@@ -18,6 +19,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronUp,
+  Clock,
   Mail,
   MapPin,
   MessageCircle,
@@ -26,7 +28,23 @@ import {
   Trash2,
 } from 'lucide-react';
 import { auth, db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { downloadMatchIcs, getKnockoutPhaseLabel, parseScheduledDayToIso } from '../lib/schedule';
+import {
+  daysUntilMatch,
+  downloadAllMatchesIcs,
+  downloadMatchIcs,
+  getKnockoutPhaseLabel,
+  parseScheduledDayToIso,
+} from '../lib/schedule';
+import {
+  buildWhatsappReminderUrl,
+  formatWhatsappDisplay,
+  getBrowserNotificationPermission,
+  getCountdownLabel,
+  loadLocalReminderPrefs,
+  normalizeWhatsappDigits,
+  saveLocalReminderPrefs,
+  syncUpcomingMatchReminders,
+} from '../lib/matchReminders';
 import { generateSafeId, LIMITS } from '../lib/validation';
 import {
   AppNotification,
@@ -114,6 +132,49 @@ export function NotificationsView({
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+
+  // Free automatic reminder settings (1 or 2 days before + optional private WhatsApp for 1-tap direct chat)
+  const localReminderFallback = useMemo(() => loadLocalReminderPrefs(uid), [uid]);
+  const activeReminderDays: 1 | 2 =
+    userPrivate.reminderDaysBefore === 2 || userPrivate.reminderDaysBefore === 1
+      ? userPrivate.reminderDaysBefore
+      : localReminderFallback.reminderDaysBefore;
+  const savedWhatsappDigits = normalizeWhatsappDigits(
+    userPrivate.whatsappPhone !== undefined
+      ? userPrivate.whatsappPhone
+      : localReminderFallback.whatsappPhone
+  );
+  const [whatsappInput, setWhatsappInput] = useState(() =>
+    formatWhatsappDisplay(savedWhatsappDigits)
+  );
+  const [savingReminder, setSavingReminder] = useState(false);
+  const [notifPerm, setNotifPerm] = useState<NotificationPermission | 'unsupported'>(() =>
+    getBrowserNotificationPermission()
+  );
+
+  useEffect(() => {
+    setWhatsappInput(formatWhatsappDisplay(savedWhatsappDigits));
+  }, [savedWhatsappDigits]);
+
+  const championshipNamesMap = useMemo(() => {
+    const map: Record<string, string> = {};
+    for (const c of championships) map[c.id] = c.name;
+    return map;
+  }, [championships]);
+
+  const upcomingScheduledMatches = useMemo(() => {
+    if (!myTeam) return [];
+    const activeIds = new Set(
+      championships.filter((c) => c.status !== 'finished').map((c) => c.id)
+    );
+    return sortScheduledSoonest(
+      myMatches.filter((m) => {
+        if (m.status !== 'scheduled' || !activeIds.has(m.championshipId)) return false;
+        const diff = daysUntilMatch(m.scheduledDay);
+        return diff === null || diff >= 0;
+      })
+    );
+  }, [championships, myMatches, myTeam]);
 
   const isEmailVerified = auth.currentUser?.emailVerified ?? false;
   const effectiveNotifications = notifications;
@@ -265,6 +326,116 @@ export function NotificationsView({
     } finally {
       setSavingPrefs(false);
     }
+  }
+
+  async function persistReminderPrefs(days: 1 | 2, phoneDigitsRaw: string, toastText: string) {
+    const phoneDigits = normalizeWhatsappDigits(phoneDigitsRaw);
+    setSavingReminder(true);
+    saveLocalReminderPrefs(uid, {
+      reminderDaysBefore: days,
+      whatsappPhone: phoneDigits,
+    });
+    const nextPrivate: UserPrivate = {
+      ...userPrivate,
+      reminderDaysBefore: days,
+      whatsappPhone: phoneDigits,
+    };
+
+    try {
+      if (auth.currentUser) {
+        await updateDoc(doc(db, 'users', uid, 'private', 'info'), {
+          reminderDaysBefore: days,
+          whatsappPhone: phoneDigits,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      onUpdatePrivate(nextPrivate);
+      onToast(toastText);
+
+      if (myTeam && upcomingScheduledMatches.length > 0 && nextPrivate.notifyGames) {
+        const res = await syncUpcomingMatchReminders({
+          uid,
+          myTeam,
+          championships,
+          myMatches,
+          existingNotifications: notifications,
+          reminderDaysBefore: days,
+          canWriteCloud: Boolean(auth.currentUser),
+        });
+        if (res.createdCount > 0) {
+          await onRefreshNotifications();
+        }
+      }
+    } catch {
+      onUpdatePrivate(nextPrivate);
+      onToast(`${toastText} (salvo neste aparelho)`);
+    } finally {
+      setSavingReminder(false);
+    }
+  }
+
+  async function handleSelectReminderDays(days: 1 | 2) {
+    if (days === activeReminderDays) return;
+    await persistReminderPrefs(
+      days,
+      whatsappInput,
+      days === 2
+        ? 'Lembrete ajustado para 2 dias antes do jogo!'
+        : 'Lembrete ajustado para 1 dia antes do jogo!'
+    );
+  }
+
+  async function handleSaveWhatsappPhone() {
+    const digits = normalizeWhatsappDigits(whatsappInput);
+    if (digits && digits.length < 10) {
+      onToast('Digite o DDD e o número completo do WhatsApp.');
+      return;
+    }
+    setWhatsappInput(formatWhatsappDisplay(digits));
+    await persistReminderPrefs(
+      activeReminderDays,
+      digits,
+      digits
+        ? 'WhatsApp salvo para envio rápido em 1 toque!'
+        : 'Número de WhatsApp removido.'
+    );
+  }
+
+  async function handleEnableBrowserNotifications() {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setNotifPerm('unsupported');
+      onToast('Use o botão "Alarme no celular (.ics)" para alertas mesmo com o app fechado.');
+      return;
+    }
+    try {
+      const perm = await window.Notification.requestPermission();
+      setNotifPerm(perm);
+      if (perm === 'granted') {
+        onToast('Alertas gratuitos ativados neste navegador!');
+      } else if (perm === 'denied') {
+        onToast('Permissão bloqueada. Libere nas configurações do navegador.');
+      }
+    } catch {
+      onToast('Não foi possível ativar alertas agora neste navegador.');
+    }
+  }
+
+  function handleExportAllCalendarAlarms() {
+    const count = downloadAllMatchesIcs(
+      upcomingScheduledMatches,
+      championshipNamesMap,
+      activeReminderDays,
+      myTeam ? `jogos-${myTeam.name}` : 'jogos-aura-fut'
+    );
+    if (count === 0) {
+      onToast('Nenhum jogo oficial futuro marcado para o seu time.');
+      return;
+    }
+    onToast(
+      `${count} ${count === 1 ? 'jogo exportado' : 'jogos exportados'} com alarme ${
+        activeReminderDays === 2 ? '2 dias antes' : '1 dia antes'
+      } + 2h antes!`
+    );
   }
 
   async function handleResendVerification() {
@@ -519,6 +690,130 @@ export function NotificationsView({
         </div>
       </div>
 
+      {/* 100% Free Automatic Match Reminders (1 or 2 days before) */}
+      {filter === 'all' && (
+        <section
+          aria-label="Lembretes automáticos gratuitos"
+          className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 space-y-3.5"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="space-y-0.5 min-w-0">
+              <h2 className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
+                <Clock className="w-4 h-4 text-[#F5B700] shrink-0" />
+                Lembrete automático gratuito
+              </h2>
+              <p className="text-[11px] sm:text-xs text-[#94A3B8]">
+                Avise seu time antes dos jogos oficiais sem pagar nenhuma API.
+              </p>
+            </div>
+            <span className="text-[11px] font-bold text-[#10B981] shrink-0">
+              100% grátis
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={savingReminder}
+              onClick={() => handleSelectReminderDays(1)}
+              className={`min-h-[44px] px-3 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                activeReminderDays === 1
+                  ? 'bg-[#F5B700] border-[#F5B700] text-[#0B0E14]'
+                  : 'bg-[#0B0E14] border-[#232B3A] text-[#F8FAFC] hover:border-[#F5B700]/50'
+              }`}
+            >
+              1 dia antes
+            </button>
+            <button
+              type="button"
+              disabled={savingReminder}
+              onClick={() => handleSelectReminderDays(2)}
+              className={`min-h-[44px] px-3 rounded-xl border text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                activeReminderDays === 2
+                  ? 'bg-[#F5B700] border-[#F5B700] text-[#0B0E14]'
+                  : 'bg-[#0B0E14] border-[#232B3A] text-[#F8FAFC] hover:border-[#F5B700]/50'
+              }`}
+            >
+              2 dias antes
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={handleExportAllCalendarAlarms}
+              className="min-h-[44px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#F5B700]/40 text-xs font-bold text-[#F5B700] hover:bg-[#F5B700]/10 inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              <CalendarPlus className="w-4 h-4 shrink-0" />
+              <span className="truncate">
+                Alarme no celular (.ics)
+                {upcomingScheduledMatches.length > 0
+                  ? ` · ${upcomingScheduledMatches.length}`
+                  : ''}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleEnableBrowserNotifications}
+              disabled={notifPerm === 'granted'}
+              className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors ${
+                notifPerm === 'granted'
+                  ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981] cursor-default'
+                  : 'bg-[#0B0E14] border-[#232B3A] text-[#F8FAFC] hover:border-[#10B981]/50 cursor-pointer'
+              }`}
+            >
+              <BellRing className="w-4 h-4 shrink-0 text-[#10B981]" />
+              <span className="truncate">
+                {notifPerm === 'granted'
+                  ? 'Alertas do navegador ativos'
+                  : notifPerm === 'denied'
+                  ? 'Alertas bloqueados'
+                  : notifPerm === 'unsupported'
+                  ? 'Use o alarme .ics no iPhone'
+                  : 'Ativar alertas no aparelho'}
+              </span>
+            </button>
+          </div>
+
+          <div className="pt-2 border-t border-[#232B3A] space-y-2">
+            <label
+              htmlFor="aura-whatsapp-reminder"
+              className="block text-[11px] font-semibold text-[#CBD5E1]"
+            >
+              WhatsApp do responsável (opcional, envio rápido em 1 toque)
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                id="aura-whatsapp-reminder"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={whatsappInput}
+                onChange={(e) => setWhatsappInput(formatWhatsappDisplay(e.target.value))}
+                placeholder="(11) 99999-9999"
+                className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-[16px] sm:text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none focus:border-[#10B981]"
+              />
+              <button
+                type="button"
+                disabled={savingReminder}
+                onClick={handleSaveWhatsappPhone}
+                className="min-h-[44px] px-4 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0B0E14] text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {savingReminder ? 'Salvando...' : 'Salvar número'}
+              </button>
+            </div>
+            <p className="text-[11px] text-[#94A3B8] leading-relaxed">
+              O alarme da agenda (.ics) toca automaticamente no Android e no iPhone{' '}
+              <strong className="text-[#F8FAFC]">
+                {activeReminderDays === 2 ? '2 dias antes' : '1 dia antes'}
+              </strong>{' '}
+              (e 2h antes), mesmo com o site fechado. No WhatsApp, a mensagem já abre pronta em 1 toque — disparo 100% automático em segundo plano exigiria API paga.
+            </p>
+          </div>
+        </section>
+      )}
+
       {/* Direct Basic Match Alerts (max 3 for League, 1 main match for Knockout) */}
       {filter === 'all' && myTeam && myChampMatchAlerts.length > 0 && (
         <section aria-label="Seus próximos jogos" className="space-y-3">
@@ -574,11 +869,31 @@ export function NotificationsView({
                           group.format === 'knockout' && champObj
                             ? resolveKnockoutStage(champObj, m.round)
                             : `Rodada ${m.round}`;
+                        const daysLeft = daysUntilMatch(m.scheduledDay);
+                        const countdown = getCountdownLabel(daysLeft);
+                        const reminderPrefix =
+                          daysLeft === 0
+                            ? 'Lembrete — É HOJE!'
+                            : daysLeft === 1
+                            ? 'Lembrete — Jogo AMANHÃ!'
+                            : daysLeft === 2
+                            ? 'Lembrete — Jogo daqui a 2 dias!'
+                            : 'Lembrete de jogo oficial!';
+                        const waText = `${reminderPrefix} (${group.championshipName})\n${stageText}: ${m.homeTeamName} x ${m.awayTeamName}\nData: ${m.scheduledDay} às ${m.scheduledTime}\nLocal: ${m.location}\nColetes: ${
+                          isHome ? 'Mandante — levar 2 coletes' : 'Visitante — levar 1 colete'
+                        }`;
 
                         return (
                           <div key={m.id} className="px-4 py-3.5 space-y-2">
-                            <div className="flex items-center justify-between gap-2 text-[11px]">
-                              <span className="font-bold text-[#F5B700]">{stageText}</span>
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                              <div className="flex items-center gap-2">
+                                <span className="font-bold text-[#F5B700]">{stageText}</span>
+                                {countdown && (
+                                  <span className="font-bold text-[#10B981]">
+                                    · {countdown}
+                                  </span>
+                                )}
+                              </div>
                               <span className="text-[#94A3B8]">
                                 {isHome ? 'Mandante · 2 coletes' : 'Visitante · 1 colete'}
                               </span>
@@ -612,26 +927,26 @@ export function NotificationsView({
                               <button
                                 type="button"
                                 onClick={() => {
-                                  downloadMatchIcs(m, group.championshipName);
-                                  onToast('Jogo salvo na sua agenda (.ics)!');
+                                  downloadMatchIcs(m, group.championshipName, activeReminderDays);
+                                  onToast(
+                                    `Alarme salvo na agenda (${activeReminderDays === 2 ? '2 dias' : '1 dia'} + 2h antes)!`
+                                  );
                                 }}
-                                className="min-h-[34px] px-3 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-[11px] font-semibold text-[#F8FAFC] hover:border-[#F5B700]/60 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                                className="min-h-[38px] px-3 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-xs font-semibold text-[#F8FAFC] hover:border-[#F5B700]/60 inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                               >
                                 <CalendarPlus className="w-3.5 h-3.5 text-[#F5B700] shrink-0" />
-                                Salvar na agenda
+                                Alarme ({activeReminderDays}d antes)
                               </button>
                               <a
-                                href={`https://wa.me/?text=${encodeURIComponent(
-                                  `Bora pro jogo! (${group.championshipName})\n${stageText}: ${m.homeTeamName} x ${m.awayTeamName}\nData: ${m.scheduledDay} às ${m.scheduledTime}\nLocal: ${m.location}\nColetes: ${
-                                    isHome ? 'Mandante — levar 2 coletes' : 'Visitante — levar 1 colete'
-                                  }`
-                                )}`}
+                                href={buildWhatsappReminderUrl(savedWhatsappDigits, waText)}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="min-h-[34px] px-3 rounded-lg bg-[#10B981]/15 border border-[#10B981]/40 text-[11px] font-semibold text-[#10B981] hover:bg-[#10B981]/25 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                                className="min-h-[38px] px-3 rounded-lg bg-[#10B981]/15 border border-[#10B981]/40 text-xs font-semibold text-[#10B981] hover:bg-[#10B981]/25 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                               >
                                 <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-                                Avisar time
+                                {savedWhatsappDigits.length >= 10
+                                  ? 'Enviar no WhatsApp'
+                                  : 'Avisar time'}
                               </a>
                             </div>
 
@@ -666,7 +981,7 @@ export function NotificationsView({
                 E-mail e preferências
               </p>
               <p className="text-[11px] text-[#94A3B8] truncate">
-                Jogos: {userPrivate.notifyGames ? 'Ativo' : 'Off'} · Boletim:{' '}
+                Jogos: {userPrivate.notifyGames ? 'Ativo' : 'Off'} ({activeReminderDays}d) · Boletim:{' '}
                 {userPrivate.notifyNewsletter ? 'Ativo' : 'Off'} · {userPrivate.email}
               </p>
             </div>

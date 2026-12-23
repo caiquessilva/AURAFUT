@@ -51,6 +51,8 @@ export interface UserPrivate {
   email: string;
   notifyGames: boolean;
   notifyNewsletter: boolean;
+  reminderDaysBefore?: 1 | 2;
+  whatsappPhone?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }

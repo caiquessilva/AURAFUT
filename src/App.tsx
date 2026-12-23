@@ -66,6 +66,10 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { useTheme } from './lib/theme';
 import {
+  loadLocalReminderPrefs,
+  syncUpcomingMatchReminders,
+} from './lib/matchReminders';
+import {
   generateSafeId,
   isRootOwnerEmail,
   isValidEmail,
@@ -701,6 +705,51 @@ function ArenaAppContent() {
     }
   }
 
+
+  const reminderSyncKeyRef = useRef<string>('');
+
+  useEffect(() => {
+    if (!firebaseUser || !userPublic?.teamId || !userPrivate || loadingData) return;
+    if (!userPrivate.notifyGames) return;
+    const team = teamsMap[userPublic.teamId];
+    if (!team || myMatches.length === 0) return;
+
+    const localPrefs = loadLocalReminderPrefs(firebaseUser.uid);
+    const reminderDaysBefore: 1 | 2 =
+      userPrivate.reminderDaysBefore === 2 || userPrivate.reminderDaysBefore === 1
+        ? userPrivate.reminderDaysBefore
+        : localPrefs.reminderDaysBefore;
+
+    const syncKey = `${firebaseUser.uid}:${team.id}:${reminderDaysBefore}:${myMatches.length}:${userPrivate.notifyGames}`;
+    if (reminderSyncKeyRef.current === syncKey) return;
+    reminderSyncKeyRef.current = syncKey;
+
+    syncUpcomingMatchReminders({
+      uid: firebaseUser.uid,
+      myTeam: team,
+      championships,
+      myMatches,
+      existingNotifications: notifications,
+      reminderDaysBefore,
+      canWriteCloud: true,
+    })
+      .then((res) => {
+        if (res.createdCount > 0) {
+          loadNotifications(firebaseUser.uid).catch(() => {});
+        }
+      })
+      .catch(() => {});
+  }, [
+    championships,
+    firebaseUser,
+    loadNotifications,
+    loadingData,
+    myMatches,
+    notifications,
+    teamsMap,
+    userPrivate,
+    userPublic?.teamId,
+  ]);
 
   if (!authReady || (firebaseUser && loadingData && !userPublic)) {
     return (
