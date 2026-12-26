@@ -3,6 +3,7 @@ import {
   Bell,
   Calendar as CalendarIcon,
   Plus,
+  Shuffle,
   Ticket,
   Trophy,
   Users,
@@ -33,6 +34,7 @@ interface HomeViewProps {
   onOpenAgenda: () => void;
   onOpenNotifications: () => void;
   onOpenSponsors: () => void;
+  onOpenRachao: () => void;
 }
 
 export function HomeView({
@@ -55,6 +57,7 @@ export function HomeView({
   onOpenAgenda,
   onOpenNotifications,
   onOpenSponsors,
+  onOpenRachao,
 }: HomeViewProps) {
   const isTeamOwner = Boolean(team && team.ownerId === uid);
   const showAuraView = auraModeActive && isAuraAuthorized;
@@ -247,6 +250,29 @@ export function HomeView({
           </div>
         </section>
 
+        <button
+          type="button"
+          onClick={onOpenRachao}
+          className="w-full rounded-2xl bg-[#151B26] border border-[#F5B700]/45 hover:border-[#F5B700] p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="h-11 w-11 rounded-xl bg-[#F5B700]/15 border border-[#F5B700]/40 flex items-center justify-center shrink-0">
+              <Shuffle className="w-5 h-5 text-[#F5B700]" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-display text-lg font-extrabold tracking-wide text-[#F8FAFC] leading-tight">
+                RACHÃO · Sorteio Inteligente
+              </p>
+              <p className="text-xs text-[#94A3B8] truncate">
+                Equilibra times por posição em segundos · Teste grátis 24h
+              </p>
+            </div>
+          </div>
+          <span className="shrink-0 min-h-[34px] px-3 rounded-xl bg-[#F5B700] text-[#0B0E14] text-xs font-extrabold inline-flex items-center">
+            Abrir
+          </span>
+        </button>
+
         <PWAInstallButton />
 
         <SponsorMarquee onOpenSponsors={onOpenSponsors} />
@@ -360,6 +386,30 @@ export function HomeView({
           </button>
         </div>
       </section>
+
+      {/* Featured RACHAO Shortcut */}
+      <button
+        type="button"
+        onClick={onOpenRachao}
+        className="w-full rounded-2xl bg-[#151B26] border border-[#F5B700]/45 hover:border-[#F5B700] p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+      >
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="h-11 w-11 rounded-xl bg-[#F5B700]/15 border border-[#F5B700]/40 flex items-center justify-center shrink-0">
+            <Shuffle className="w-5 h-5 text-[#F5B700]" />
+          </div>
+          <div className="min-w-0">
+            <p className="font-display text-lg font-extrabold tracking-wide text-[#F8FAFC] leading-tight">
+              RACHÃO · Sorteio Inteligente
+            </p>
+            <p className="text-xs text-[#94A3B8] truncate">
+              Equilibra times por posição em segundos · Teste grátis 24h
+            </p>
+          </div>
+        </div>
+        <span className="shrink-0 min-h-[34px] px-3 rounded-xl bg-[#F5B700] text-[#0B0E14] text-xs font-extrabold inline-flex items-center">
+          Abrir
+        </span>
+      </button>
 
       <PWAInstallButton />
 

@@ -515,6 +515,21 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidRachaoAccess(data) {
+      return data.keys().hasAll(['uid', 'trialStartedAt', 'unlocked', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'trialStartedAt', 'unlocked', 'unlockedBy', 'note', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.trialStartedAt is timestamp
+        && data.unlocked is bool
+        && (!('unlockedBy' in data.keys()) || (data.unlockedBy is string && data.unlockedBy.size() <= 128 && data.unlockedBy.matches('^[a-zA-Z0-9_\\-]*$')))
+        && (!('note' in data.keys()) || (data.note is string && data.note.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
     // 4. Collection Rules
 
     match /admins/{uid} {
@@ -522,6 +537,31 @@ service cloud.firestore {
       allow list: if isAdmin();
       allow create: if isAdmin() && isValidId(uid) && isValidAdminRole(incoming()) && incoming().uid == uid;
       allow update: if false;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /rachaoAccess/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(uid)
+        && isValidRachaoAccess(incoming())
+        && incoming().uid == uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (isOwner(uid) && incoming().unlocked == false && incoming().trialStartedAt == request.time && !('unlockedBy' in incoming().keys())) ||
+          isAdmin()
+        );
+
+      allow update: if isAdmin()
+        && isValidId(uid)
+        && isValidRachaoAccess(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().trialStartedAt == existing().trialStartedAt;
+
       allow delete: if isAdmin() && isValidId(uid);
     }
 

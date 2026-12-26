@@ -7,7 +7,7 @@ interface UpdatesLogViewProps {
 
 export function UpdatesLogView({ onBack }: UpdatesLogViewProps) {
   return (
-    <div className="space-y-5 max-w-2xl mx-auto">
+    <div className="space-y-5 max-w-4xl mx-auto">
       <div>
         <button
           type="button"

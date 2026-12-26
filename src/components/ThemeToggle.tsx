@@ -13,8 +13,8 @@ export function ThemeToggle({ theme, onChange, compact = false }: ThemeTogglePro
   const isBlack = theme === 'black';
   const isNewYear = theme === 'newyear2027';
 
-  const sizeClass = compact ? 'h-7 w-7 sm:h-9 sm:w-9' : 'h-10 w-10';
-  const iconClass = compact ? 'w-[15px] h-[15px] sm:w-[18px] sm:h-[18px]' : 'w-5 h-5';
+  const sizeClass = compact ? 'h-8 w-8 sm:h-9 sm:w-9' : 'h-10 w-10';
+  const iconClass = compact ? 'w-4 h-4 sm:w-[18px] sm:h-[18px]' : 'w-5 h-5';
 
   function handleSelect(mode: ThemeMode, e: React.MouseEvent<HTMLButtonElement>) {
     const rect = e.currentTarget.getBoundingClientRect();

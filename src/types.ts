@@ -57,6 +57,39 @@ export interface UserPrivate {
   updatedAt?: unknown;
 }
 
+export type RachaoPosition = 'GOL' | 'ZAG' | 'LAT' | 'MEI' | 'ATA';
+export type RachaoVibe = 'motor' | 'cerebro' | 'finalizador' | 'resenha';
+
+export interface RachaoPlayer {
+  id: string;
+  name: string;
+  position: RachaoPosition;
+  vibe?: RachaoVibe;
+  /** @deprecated kept optional solely for reading legacy localStorage lists */
+  skill?: 1 | 2 | 3 | 4 | 5;
+}
+
+export interface RachaoTeam {
+  id: string;
+  name: string;
+  vestLabel: string;
+  vestColorHex: string;
+  players: RachaoPlayer[];
+  hasKeeper: boolean;
+  /** How many complementary vibes this team covers (0..4) */
+  vibeMixCount: number;
+}
+
+export interface RachaoAccess {
+  uid: string;
+  trialStartedAt?: unknown;
+  unlocked: boolean;
+  unlockedBy?: string;
+  note?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
 export type TeamValidationStatus = 'pending' | 'approved' | 'rejected';
 
 export interface Team {

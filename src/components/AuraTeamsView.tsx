@@ -74,7 +74,7 @@ export function AuraTeamsView({
           <button
             type="button"
             onClick={onBack}
-            className="min-h-[40px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs sm:text-sm font-medium text-[#F8FAFC] inline-flex items-center gap-2 hover:border-[#F5B700]/60 transition-colors"
+            className="min-h-[40px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs sm:text-sm font-medium text-[#F8FAFC] inline-flex items-center gap-2 hover:border-[#F5B700]/60 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4 text-[#F5B700]" />
             Voltar

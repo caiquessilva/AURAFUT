@@ -2428,7 +2428,7 @@ export function ChampionshipsView({
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-champ-title"
-          className="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#EF4444]/45 p-5 sm:p-6 space-y-4 shadow-2xl"
+          className="w-full max-w-md max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#EF4444]/45 p-5 sm:p-6 pb-sheet-safe space-y-4 shadow-2xl"
         >
           <div className="w-10 h-1.5 bg-[#232B3A] rounded-full mx-auto sm:hidden" />
           <div className="flex items-start justify-between gap-3">
@@ -4041,7 +4041,7 @@ export function ChampionshipsView({
             <div className="fixed inset-0 z-50 bg-[#0B0E14]/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
               <form
                 onSubmit={handleSaveScore}
-                className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 space-y-5"
+                className="w-full max-w-lg max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 pb-sheet-safe space-y-5"
               >
                 <div className="w-10 h-1.5 bg-[#232B3A] rounded-full mx-auto sm:hidden" />
                 <div className="flex items-center justify-between">
@@ -4421,7 +4421,7 @@ export function ChampionshipsView({
           <div className="fixed inset-0 z-50 bg-[#0B0E14]/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
             <form
               onSubmit={handleResetScheduleWithPassword}
-              className="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#EF4444]/40 p-6 space-y-4"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#EF4444]/40 p-5 sm:p-6 pb-sheet-safe space-y-4"
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -4544,7 +4544,7 @@ export function ChampionshipsView({
           <div className="fixed inset-0 z-50 bg-[#0B0E14]/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
             <form
               onSubmit={handleSaveMatchSchedule}
-              className="w-full max-w-md rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-6 space-y-4"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 pb-sheet-safe space-y-4"
             >
               <div className="w-10 h-1.5 bg-[#232B3A] rounded-full mx-auto sm:hidden" />
               <div className="flex items-center justify-between">
@@ -4700,7 +4700,7 @@ export function ChampionshipsView({
             <div className="fixed inset-0 z-50 bg-[#0B0E14]/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
               <form
                 onSubmit={handleSaveHolidayReschedule}
-                className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#F5B700]/40 p-6 space-y-4"
+                className="w-full max-w-lg max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#F5B700]/40 p-5 sm:p-6 pb-sheet-safe space-y-4"
               >
                 <div className="w-10 h-1.5 bg-[#232B3A] rounded-full mx-auto sm:hidden" />
                 <div className="flex items-center justify-between">
@@ -4870,7 +4870,7 @@ export function ChampionshipsView({
           <div className="fixed inset-0 z-50 bg-[#0B0E14]/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
             <form
               onSubmit={handleSaveEditChamp}
-              className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-6 space-y-4"
+              className="w-full max-w-lg max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 pb-sheet-safe space-y-4"
             >
               <div className="w-10 h-1.5 bg-[#232B3A] rounded-full mx-auto sm:hidden" />
               <div className="flex items-center justify-between">
@@ -5167,7 +5167,7 @@ export function ChampionshipsView({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[40px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs sm:text-sm font-medium text-[#F8FAFC] inline-flex items-center gap-2 hover:border-[#F5B700]/60 transition-colors"
+          className="min-h-[40px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs sm:text-sm font-medium text-[#F8FAFC] inline-flex items-center gap-2 hover:border-[#F5B700]/60 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4 text-[#F5B700]" />
           Voltar
@@ -5635,7 +5635,7 @@ export function ChampionshipsView({
         <div className="fixed inset-0 z-50 bg-[#0B0E14]/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form
             onSubmit={handleCreateChampionship}
-            className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-6 space-y-4"
+            className="w-full max-w-lg max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 pb-sheet-safe space-y-4"
           >
             <div className="w-10 h-1.5 bg-[#232B3A] rounded-full mx-auto sm:hidden" />
             <div className="flex items-center justify-between">

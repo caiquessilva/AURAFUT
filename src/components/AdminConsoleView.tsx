@@ -45,6 +45,8 @@ import {
   Ticket,
   Globe,
   Ban,
+  Shuffle,
+  LockOpen,
 } from 'lucide-react';
 import {
   auth,
@@ -54,6 +56,7 @@ import {
   OperationType,
 } from '../lib/firebase';
 import { getBrasiliaNowLabel } from '../lib/schedule';
+import { formatRemainingTrial, RACHAO_TRIAL_MS, timestampToMs } from '../lib/rachao';
 import {
   formatDiscordInvite,
   generatePrivateInviteLinkCode,
@@ -81,6 +84,7 @@ import {
   FORMAT_LABELS,
   Modality,
   MODALITY_LABELS,
+  RachaoAccess,
   Team,
   TeamInvite,
   TeamValidationStatus,
@@ -174,7 +178,7 @@ export function AdminConsoleView({
   const [fbConnecting, setFbConnecting] = useState(false);
 
   // Admin Console Tabs
-  const [tab, setTab] = useState<'teams' | 'championships' | 'app' | 'broadcast' | 'logs'>('teams');
+  const [tab, setTab] = useState<'teams' | 'championships' | 'rachao' | 'app' | 'broadcast' | 'logs'>('teams');
 
   // App Config Form State
   const [cfgForm, setCfgForm] = useState<AppGlobalConfig>(appConfig);
@@ -183,6 +187,9 @@ export function AdminConsoleView({
   // Firebase Admin Verification
   const [isFirebaseAdmin, setIsFirebaseAdmin] = useState(false);
   const [registeredUsers, setRegisteredUsers] = useState<UserPublic[]>([]);
+  const [rachaoAccessMap, setRachaoAccessMap] = useState<Record<string, RachaoAccess>>({});
+  const [rachaoSearch, setRachaoSearch] = useState('');
+  const [togglingRachaoUid, setTogglingRachaoUid] = useState<string | null>(null);
   const [adminRoleUids, setAdminRoleUids] = useState<Set<string>>(new Set());
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
   const [loadingLogs, setLoadingLogs] = useState(false);
@@ -318,13 +325,21 @@ export function AdminConsoleView({
 
       if (allowed) {
         try {
-          const [uSnap, aSnap] = await Promise.all([
+          const [uSnap, aSnap, rSnap] = await Promise.all([
             getDocs(query(collection(db, 'users'), limit(150))),
             getDocs(query(collection(db, 'admins'), limit(50))),
+            getDocs(query(collection(db, 'rachaoAccess'), limit(150))).catch(() => null),
           ]);
           if (active) {
             setRegisteredUsers(uSnap.docs.map((d) => d.data() as UserPublic));
             setAdminRoleUids(new Set(aSnap.docs.map((d) => d.id)));
+            if (rSnap) {
+              const rMap: Record<string, RachaoAccess> = {};
+              rSnap.docs.forEach((d) => {
+                rMap[d.id] = d.data() as RachaoAccess;
+              });
+              setRachaoAccessMap(rMap);
+            }
           }
         } catch {
           // Non-fatal
@@ -1095,6 +1110,56 @@ export function AdminConsoleView({
     }
   }
 
+  async function handleToggleRachaoAccess(targetUid: string, nextUnlocked: boolean) {
+    if (!auth.currentUser) {
+      onToast('Conecte sua conta Google Admin para alterar acessos do Rachão.');
+      return;
+    }
+    const cleanUid = targetUid.trim();
+    if (!cleanUid) return;
+    setTogglingRachaoUid(cleanUid);
+    try {
+      const ref = doc(db, 'rachaoAccess', cleanUid);
+      const existing = rachaoAccessMap[cleanUid];
+      if (existing) {
+        await updateDoc(ref, {
+          unlocked: nextUnlocked,
+          unlockedBy: auth.currentUser.uid,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(ref, {
+          uid: cleanUid,
+          trialStartedAt: serverTimestamp(),
+          unlocked: nextUnlocked,
+          unlockedBy: auth.currentUser.uid,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+      setRachaoAccessMap((prev) => ({
+        ...prev,
+        [cleanUid]: {
+          uid: cleanUid,
+          trialStartedAt: existing?.trialStartedAt || Date.now(),
+          unlocked: nextUnlocked,
+          unlockedBy: auth.currentUser?.uid || '',
+          createdAt: existing?.createdAt || Date.now(),
+          updatedAt: Date.now(),
+        },
+      }));
+      onToast(
+        nextUnlocked
+          ? 'Acesso completo ao RACHÃO liberado!'
+          : 'Acesso pago ao RACHÃO bloqueado.'
+      );
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `rachaoAccess/${cleanUid}`);
+    } finally {
+      setTogglingRachaoUid(null);
+    }
+  }
+
   async function handleToggleCloudAdmin(targetUser: UserPublic) {
     const actorUid = auth.currentUser?.uid;
     if (!actorUid || !isFirebaseAdmin || targetUser.uid === actorUid) return;
@@ -1317,6 +1382,7 @@ export function AdminConsoleView({
               label: `Torneios (${championships.length})`,
               Icon: Trophy,
             },
+            { id: 'rachao', label: 'Rachão', Icon: Shuffle },
             { id: 'app', label: 'Config. & Acessos', Icon: Settings },
             { id: 'broadcast', label: 'Disparo Geral', Icon: Send },
             { id: 'logs', label: 'Auditorias', Icon: FileText },
@@ -2021,6 +2087,110 @@ export function AdminConsoleView({
         </form>
       )}
 
+      {/* Tab: RACHAO Paid Access Control */}
+      {tab === 'rachao' && isFirebaseAdmin && (
+        <div className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-xl font-bold text-[#F8FAFC] flex items-center gap-2">
+                <Shuffle className="w-5 h-5 text-[#F5B700]" />
+                Acessos do RACHÃO (Teste 24h & Pago)
+              </h2>
+              <p className="text-xs text-[#94A3B8]">
+                Libere ou bloqueie o acesso vitalício de qualquer usuário que pagou pelo WhatsApp.
+              </p>
+            </div>
+            <span className="text-xs font-mono text-[#10B981] shrink-0">
+              {Object.values(rachaoAccessMap).filter((r) => r.unlocked).length} liberados
+            </span>
+          </div>
+
+          <div className="relative">
+            <Search className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={rachaoSearch}
+              onChange={(e) => setRachaoSearch(e.target.value)}
+              placeholder="Buscar por nome ou colar código (UID)..."
+              className="w-full min-h-[44px] pl-10 pr-3.5 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-[16px] sm:text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none focus:border-[#F5B700]"
+            />
+          </div>
+
+          <div className="space-y-2 max-h-[460px] overflow-y-auto pr-1">
+            {registeredUsers
+              .filter((u) => {
+                const q = rachaoSearch.trim().toLowerCase();
+                if (!q) return true;
+                return (
+                  u.username.toLowerCase().includes(q) ||
+                  u.uid.toLowerCase().includes(q)
+                );
+              })
+              .map((u) => {
+                const rec = rachaoAccessMap[u.uid];
+                const startedMs = timestampToMs(rec?.trialStartedAt);
+                const msLeft = startedMs !== null ? startedMs + RACHAO_TRIAL_MS - Date.now() : 0;
+                const isUnlocked = Boolean(rec?.unlocked);
+                const statusLabel = isUnlocked
+                  ? 'Liberado (pago)'
+                  : startedMs === null
+                  ? 'Teste não iniciado'
+                  : msLeft > 0
+                  ? `Teste ativo (${formatRemainingTrial(msLeft)})`
+                  : 'Teste expirado';
+
+                return (
+                  <div
+                    key={u.uid}
+                    className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-3 flex flex-wrap items-center justify-between gap-2.5"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#F8FAFC] truncate">{u.username}</p>
+                      <p className="text-[11px] font-mono text-[#94A3B8] truncate max-w-[240px]">
+                        {u.uid}
+                      </p>
+                      <p
+                        className={`text-[11px] font-semibold mt-0.5 ${
+                          isUnlocked
+                            ? 'text-[#10B981]'
+                            : startedMs !== null && msLeft > 0
+                            ? 'text-[#F5B700]'
+                            : 'text-[#94A3B8]'
+                        }`}
+                      >
+                        {statusLabel}
+                      </p>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={togglingRachaoUid === u.uid}
+                      onClick={() => handleToggleRachaoAccess(u.uid, !isUnlocked)}
+                      className={`min-h-[40px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-50 ${
+                        isUnlocked
+                          ? 'bg-[#EF4444]/15 border border-[#EF4444]/40 text-[#EF4444] hover:bg-[#EF4444]/25'
+                          : 'bg-[#10B981] text-[#0B0E14] hover:bg-[#059669]'
+                      }`}
+                    >
+                      {isUnlocked ? (
+                        <>
+                          <Lock className="w-3.5 h-3.5" />
+                          Bloquear
+                        </>
+                      ) : (
+                        <>
+                          <LockOpen className="w-3.5 h-3.5" />
+                          Liberar acesso
+                        </>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+          </div>
+        </div>
+      )}
+
       {/* Tab 5: Admin Audit Logs */}
       {tab === 'logs' && (
         <div className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 space-y-4">
@@ -2082,7 +2252,7 @@ export function AdminConsoleView({
         <div className="fixed inset-0 z-50 bg-[#0B0E14]/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form
             onSubmit={handleSaveAdminTeamEdit}
-            className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 space-y-5"
+            className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 pb-sheet-safe space-y-5"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -2578,8 +2748,8 @@ export function AdminConsoleView({
 
       {/* Team Validation Drawer Modal */}
       {validatingTeam && (
-        <div className="fixed inset-0 z-50 bg-[#0B0E14]/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl bg-[#151B26] border border-[#232B3A] p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#0B0E14]/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 pb-sheet-safe space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="font-display text-2xl font-bold text-[#F8FAFC]">
                 Validar {validatingTeam.name}
@@ -2654,8 +2824,8 @@ export function AdminConsoleView({
 
       {/* Confirm Delete Team Modal */}
       {confirmDeleteTeam && (
-        <div className="fixed inset-0 z-50 bg-[#0B0E14]/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-[#151B26] border border-[#EF4444]/40 p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#0B0E14]/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#EF4444]/40 p-5 sm:p-6 pb-sheet-safe space-y-4">
             <h3 className="font-display text-2xl font-bold text-[#F8FAFC]">
               Excluir Clube?
             </h3>
@@ -2686,10 +2856,10 @@ export function AdminConsoleView({
 
       {/* Admin Championship Edit Modal */}
       {editingChamp && (
-        <div className="fixed inset-0 z-50 bg-[#0B0E14]/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0B0E14]/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form
             onSubmit={handleSaveAdminChampEdit}
-            className="w-full max-w-md rounded-2xl bg-[#151B26] border border-[#232B3A] p-6 space-y-4"
+            className="w-full max-w-md max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 pb-sheet-safe space-y-4"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-display text-2xl font-bold text-[#F8FAFC]">
@@ -2772,10 +2942,10 @@ export function AdminConsoleView({
 
       {/* Create Official Admin Championship Modal */}
       {showCreateAdminChamp && (
-        <div className="fixed inset-0 z-50 bg-[#0B0E14]/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div className="fixed inset-0 z-50 bg-[#0B0E14]/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
           <form
             onSubmit={handleCreateOfficialAdminChamp}
-            className="w-full max-w-xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 space-y-4"
+            className="w-full max-w-xl max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 pb-sheet-safe space-y-4"
           >
             <div className="flex items-center justify-between">
               <div>
@@ -3028,8 +3198,8 @@ export function AdminConsoleView({
 
       {/* Team-Locked Private Invites Manager Modal */}
       {inviteModalChamp && (
-        <div className="fixed inset-0 z-50 bg-[#0B0E14]/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#F5B700]/30 p-5 sm:p-6 space-y-5">
+        <div className="fixed inset-0 z-50 bg-[#0B0E14]/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#F5B700]/30 p-5 sm:p-6 pb-sheet-safe space-y-5">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-[#F5B700] uppercase tracking-wider flex items-center gap-1.5">
@@ -3198,8 +3368,8 @@ export function AdminConsoleView({
 
       {/* Confirm Delete Championship Modal */}
       {confirmDeleteChamp && (
-        <div className="fixed inset-0 z-50 bg-[#0B0E14]/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-[#151B26] border border-[#EF4444]/40 p-6 space-y-4">
+        <div className="fixed inset-0 z-50 bg-[#0B0E14]/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+          <div className="w-full max-w-sm max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#EF4444]/40 p-5 sm:p-6 pb-sheet-safe space-y-4">
             <h3 className="font-display text-2xl font-bold text-[#F8FAFC]">
               Excluir Campeonato?
             </h3>

@@ -27,7 +27,7 @@ import {
   Calendar,
   Bell,
   LogOut,
-  ScrollText,
+  Shuffle,
   Sliders,
   Users,
 } from 'lucide-react';
@@ -61,6 +61,7 @@ import { AdminConsoleView } from './components/AdminConsoleView';
 import { AuraTeamsView } from './components/AuraTeamsView';
 import { UpdatesLogView } from './components/UpdatesLogView';
 import { SponsorsView } from './components/SponsorsView';
+import { RachaoView } from './components/RachaoView';
 import { BrandLogo } from './components/BrandLogo';
 import { ThemeToggle } from './components/ThemeToggle';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -81,7 +82,7 @@ import {
 import { GOOGLE_MAPS_API_KEY } from './lib/maps';
 import { enrollFictionalTeamsInChampionship } from './lib/sampleTeams';
 
-type NavTab = 'home' | 'championships' | 'agenda' | 'teams' | 'notifications' | 'sponsors' | 'updates' | 'admin';
+type NavTab = 'home' | 'championships' | 'rachao' | 'agenda' | 'teams' | 'notifications' | 'sponsors' | 'updates' | 'admin';
 
 function ArenaAppContent() {
   const [authReady, setAuthReady] = useState(false);
@@ -795,7 +796,7 @@ function ArenaAppContent() {
           />
         </div>
         {toastMsg && (
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-[#151B26] border border-[#F5B700]/50 text-xs sm:text-sm font-medium text-[#F8FAFC] shadow-xl max-w-[90vw] text-center">
+          <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-[#151B26] border border-[#F5B700]/50 text-xs sm:text-sm font-medium text-[#F8FAFC] shadow-xl max-w-[92vw] sm:max-w-lg text-center">
             {toastMsg}
           </div>
         )}
@@ -951,8 +952,8 @@ function ArenaAppContent() {
   return (
     <div className="min-h-dvh bg-[#0B0E14] text-[#F8FAFC] app-main-pb">
       {/* Cross-Platform Top Bar (safe-area aware for iOS notch, Android & PC) */}
-      <header className="sticky top-0 z-30 pt-safe bg-[#0B0E14]/90 backdrop-blur-md border-b border-[#232B3A]">
-        <div className="max-w-6xl mx-auto h-[56px] sm:h-[60px] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-6">
+      <header className="sticky top-0 z-30 pt-safe px-safe bg-[#0B0E14]/90 backdrop-blur-md border-b border-[#232B3A]">
+        <div className="max-w-6xl mx-auto h-[58px] sm:h-[64px] px-3.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-6">
           <div className="flex items-center gap-2 min-w-0 shrink-0">
             {activeTab !== 'home' && (
               <button
@@ -991,6 +992,7 @@ function ArenaAppContent() {
               [
                 { id: 'home', label: 'Início' },
                 { id: 'championships', label: 'Torneios' },
+                { id: 'rachao', label: 'RACHÃO' },
                 isAuraTabActive
                   ? ({ id: 'teams', label: 'Times' } as const)
                   : ({ id: 'agenda', label: 'Agenda' } as const),
@@ -1063,7 +1065,7 @@ function ArenaAppContent() {
               onClick={handleSignOut}
               aria-label="Sair da conta"
               title="Sair"
-              className="h-8 min-w-[32px] sm:h-[38px] px-2 sm:px-3 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#F8FAFC] flex items-center justify-center gap-1.5 hover:border-[#F5B700]/45 whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-9 sm:h-[38px] min-w-[36px] px-2 sm:px-3 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#F8FAFC] flex items-center justify-center gap-1.5 hover:border-[#F5B700]/45 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogOut className="w-4 h-4 text-[#94A3B8] shrink-0" />
               <span className="hidden lg:inline">Sair</span>
@@ -1079,7 +1081,7 @@ function ArenaAppContent() {
       )}
 
       {/* Main Content Container */}
-      <main className="max-w-6xl mx-auto px-3 sm:px-6 pt-5 sm:pt-6">
+      <main className="max-w-6xl mx-auto px-page-safe pt-4 sm:pt-6">
         {needsRootEmailVerification && firebaseUser && (
           <div className="mb-5 rounded-2xl bg-[#151B26] border border-[#F5B700]/55 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0 space-y-1">
@@ -1227,6 +1229,7 @@ function ArenaAppContent() {
             onOpenAgenda={() => navigateTo('agenda')}
             onOpenNotifications={() => navigateTo('notifications')}
             onOpenSponsors={() => navigateTo('sponsors')}
+            onOpenRachao={() => navigateTo('rachao')}
           />
         )}
 
@@ -1327,6 +1330,16 @@ function ArenaAppContent() {
           <SponsorsView appName={appConfig.appName} onBack={goBack} />
         )}
 
+        {activeTab === 'rachao' && (
+          <RachaoView
+            uid={effectiveUserPublic.uid}
+            userPublic={effectiveUserPublic}
+            isAdmin={isAuraAuthorized || isGlobalAdminSession}
+            onBack={goBack}
+            onToast={showToast}
+          />
+        )}
+
         {activeTab === 'updates' && <UpdatesLogView onBack={goBack} />}
 
         {activeTab === 'admin' && isGlobalAdminSession && (
@@ -1363,11 +1376,11 @@ function ArenaAppContent() {
           [
             { id: 'home', label: 'Início', Icon: Home, badge: 0 },
             { id: 'championships', label: 'Torneios', Icon: Trophy, badge: 0 },
+            { id: 'rachao', label: 'Rachão', Icon: Shuffle, badge: 0 },
             isAuraTabActive
               ? ({ id: 'teams', label: 'Times', Icon: Users, badge: 0 } as const)
               : ({ id: 'agenda', label: 'Agenda', Icon: Calendar, badge: 0 } as const),
             { id: 'notifications', label: 'Avisos', Icon: Bell, badge: unreadCount },
-            { id: 'updates', label: 'Log', Icon: ScrollText, badge: 0 },
           ] as const
         ).map(({ id, label, Icon, badge }) => {
           const active = activeTab === id;

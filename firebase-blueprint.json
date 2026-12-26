@@ -84,6 +84,21 @@
       },
       "required": ["uid", "email", "notifyGames", "notifyNewsletter", "createdAt", "updatedAt"]
     },
+    "RachaoAccess": {
+      "title": "RachaoAccess",
+      "description": "Tracks server-timestamped 24h free trial and admin-controlled paid unlock for the RACHAO team balancer.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "trialStartedAt": { "type": "string", "format": "date-time" },
+        "unlocked": { "type": "boolean" },
+        "unlockedBy": { "type": "string", "maxLength": 128 },
+        "note": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "trialStartedAt", "unlocked", "createdAt", "updatedAt"]
+    },
     "Team": {
       "title": "Team",
       "description": "Football club registered by a user with crest, bio, host city, and match availability.",
@@ -1118,6 +1133,10 @@
     "/auditLogs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },
       "description": "Admin-readable audit logs for sensitive schedule resets."
+    },
+    "/rachaoAccess/{uid}": {
+      "schema": { "$ref": "#/entities/RachaoAccess" },
+      "description": "Server-timestamped 24-hour free trial and admin-unlocked paid access for RACHAO."
     }
   }
 }

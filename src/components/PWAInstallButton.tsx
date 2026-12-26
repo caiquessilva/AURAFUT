@@ -74,7 +74,7 @@ export const PWAInstallButton: React.FC = () => {
             onClick={() => setShowIOSGuide(false)}
           >
             <div
-              className="w-full sm:max-w-sm rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 space-y-4 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]"
+              className="w-full sm:max-w-sm max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 pb-sheet-safe space-y-4"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-3">

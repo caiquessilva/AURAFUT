@@ -128,13 +128,13 @@ export function SponsorsView({ appName = 'AURA FUT', onBack }: SponsorsViewProps
   };
 
   return (
-    <div className="w-full overflow-x-clip space-y-5 sm:space-y-7 pb-3">
+    <div className="w-full max-w-4xl mx-auto overflow-x-clip space-y-5 sm:space-y-7 pb-3">
       {/* Compact Top Bar */}
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] hover:border-[#F5B700]/60 active:scale-[0.98] text-xs sm:text-sm font-semibold text-[#F8FAFC] transition-all cursor-pointer shrink-0"
+          className="inline-flex items-center gap-2 min-h-[40px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] hover:border-[#F5B700]/60 active:scale-[0.98] text-xs sm:text-sm font-medium text-[#F8FAFC] transition-all cursor-pointer shrink-0"
         >
           <ArrowLeft className="w-4 h-4 text-[#F5B700] shrink-0" />
           Voltar

@@ -528,8 +528,8 @@ export function AuthView({
   return (
     <div className="min-h-dvh bg-[#0B0E14] text-[#F8FAFC] flex flex-col overflow-x-clip">
       {/* Standard Cross-Platform Top Bar (matches App.tsx across Android, iPhone & Web) */}
-      <header className="sticky top-0 z-30 pt-safe bg-[#0B0E14]/90 backdrop-blur-md border-b border-[#232B3A]">
-        <div className="max-w-6xl mx-auto h-[56px] sm:h-[60px] px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+      <header className="sticky top-0 z-30 pt-safe px-safe bg-[#0B0E14]/90 backdrop-blur-md border-b border-[#232B3A]">
+        <div className="max-w-6xl mx-auto h-[58px] sm:h-[64px] px-3.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
           <div className="aura-wordmark whitespace-nowrap shrink-0 select-none pointer-events-none">
             <span className="aura-wordmark-text text-[20px] min-[400px]:text-[24px] sm:text-[28px]">
               {appConfig.appName}
@@ -546,7 +546,7 @@ export function AuthView({
               aria-label={isMuted ? 'Ativar som' : 'Silenciar som'}
               aria-pressed={!isMuted}
               title={isMuted ? 'Ativar som' : 'Silenciar som'}
-              className={`h-[40px] w-[40px] sm:h-[44px] sm:w-[44px] rounded-2xl border flex items-center justify-center transition-all cursor-pointer shrink-0 ${
+              className={`h-9 w-9 sm:h-[38px] sm:w-[38px] rounded-xl border flex items-center justify-center transition-all cursor-pointer shrink-0 ${
                 isMuted
                   ? 'bg-[#151B26] border-[#232B3A] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[#F5B700]/45'
                   : 'bg-[#151B26] border-[#F5B700]/55 text-[#F5B700] shadow-[0_0_16px_rgba(245,183,0,0.16)]'
@@ -564,7 +564,7 @@ export function AuthView({
       </header>
 
       {/* Standard Main Content Container (matches max-w-6xl shell of all other pages) */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-5 sm:space-y-6">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-page-safe pt-4 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-5 sm:space-y-6">
         {showSponsors ? (
           <SponsorsView
             appName={appConfig.appName}

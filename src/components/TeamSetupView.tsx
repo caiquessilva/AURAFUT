@@ -366,12 +366,12 @@ export function TeamSetupView({
   return (
     <div className="min-h-dvh bg-[#0B0E14] text-[#F8FAFC] pb-[calc(7rem+env(safe-area-inset-bottom,0px))]">
       {onCancel && (
-        <div className="sticky top-0 z-30 pt-safe bg-[#0B0E14]/90 backdrop-blur-md border-b border-[#232B3A]">
-          <div className="max-w-3xl mx-auto min-h-[52px] px-4 sm:px-6 flex items-center justify-between gap-3">
+        <header className="sticky top-0 z-30 pt-safe px-safe bg-[#0B0E14]/90 backdrop-blur-md border-b border-[#232B3A]">
+          <div className="max-w-4xl mx-auto h-[58px] sm:h-[64px] px-3.5 sm:px-6 flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={onCancel}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs sm:text-sm font-semibold text-[#F8FAFC] flex items-center gap-2 hover:border-[#F5B700]/60 transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs sm:text-sm font-semibold text-[#F8FAFC] flex items-center gap-2 hover:border-[#F5B700]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4 text-[#F5B700]" />
               {cancelLabel || (isEditing ? 'Voltar para Página Inicial' : 'Voltar')}
@@ -385,10 +385,10 @@ export function TeamSetupView({
               </span>
             </div>
           </div>
-        </div>
+        </header>
       )}
 
-      <div className="max-w-3xl mx-auto px-4 pt-6 sm:px-6">
+      <div className="max-w-4xl mx-auto px-page-safe pt-4 sm:pt-6">
         <div className="flex items-center justify-between gap-4 mb-6">
           <div>
             <div className="flex items-center gap-2">
