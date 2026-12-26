@@ -64,6 +64,7 @@ import { SponsorsView } from './components/SponsorsView';
 import { BrandLogo } from './components/BrandLogo';
 import { ThemeToggle } from './components/ThemeToggle';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { NewYear2027Banner, NewYear2027Fireworks } from './components/NewYear2027Overlay';
 import { useTheme } from './lib/theme';
 import {
   loadLocalReminderPrefs,
@@ -972,7 +973,7 @@ function ArenaAppContent() {
               aria-label={appConfig.appName}
               className="aura-wordmark whitespace-nowrap shrink-0"
             >
-              <span className="aura-wordmark-text text-[20px] min-[400px]:text-[24px] sm:text-[28px]">
+              <span className="aura-wordmark-text text-[18px] min-[400px]:text-[22px] sm:text-[28px]">
                 {appConfig.appName}
               </span>
               <span className="aura-wordmark-track" aria-hidden="true">
@@ -1062,7 +1063,7 @@ function ArenaAppContent() {
               onClick={handleSignOut}
               aria-label="Sair da conta"
               title="Sair"
-              className="h-9 min-w-[36px] sm:h-[38px] px-2.5 sm:px-3 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#F8FAFC] flex items-center justify-center gap-1.5 hover:border-[#F5B700]/45 whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-8 min-w-[32px] sm:h-[38px] px-2 sm:px-3 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#F8FAFC] flex items-center justify-center gap-1.5 hover:border-[#F5B700]/45 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <LogOut className="w-4 h-4 text-[#94A3B8] shrink-0" />
               <span className="hidden lg:inline">Sair</span>
@@ -1409,6 +1410,8 @@ function ArenaAppContent() {
 }
 
 export default function App() {
+  const { theme } = useTheme();
+  const isNewYear2027 = theme === 'newyear2027';
   const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
 
   useEffect(() => {
@@ -1419,6 +1422,7 @@ export default function App() {
 
   const appTree = (
     <>
+      <NewYear2027Banner active={isNewYear2027} />
       {mapsQuotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
           <span>
@@ -1436,6 +1440,7 @@ export default function App() {
         </div>
       )}
       <ArenaAppContent />
+      <NewYear2027Fireworks active={isNewYear2027} />
       <OfflineIndicator />
     </>
   );

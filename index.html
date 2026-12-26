@@ -23,15 +23,21 @@
       (function () {
         try {
           var saved = localStorage.getItem('aurafut_theme');
-          var mode = saved === 'light' ? 'light' : 'black';
+          var mode =
+            saved === 'light' || saved === 'newyear2027' ? saved : 'black';
           document.documentElement.dataset.theme = mode;
-          if (mode === 'black') {
-            document.documentElement.classList.add('dark');
-          } else {
+          if (mode === 'light') {
             document.documentElement.classList.remove('dark');
+          } else {
+            document.documentElement.classList.add('dark');
           }
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', mode === 'light' ? '#F4F5F7' : '#000000');
+          if (meta) {
+            meta.setAttribute(
+              'content',
+              mode === 'light' ? '#F4F5F7' : mode === 'newyear2027' ? '#050507' : '#000000'
+            );
+          }
         } catch (e) {}
       })();
     </script>

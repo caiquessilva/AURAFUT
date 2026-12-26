@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type ThemeMode = 'black' | 'light';
+export type ThemeMode = 'black' | 'light' | 'newyear2027';
+
+function isThemeMode(value: unknown): value is ThemeMode {
+  return value === 'black' || value === 'light' || value === 'newyear2027';
+}
 
 export interface ThemeOrigin {
   x: number;
@@ -25,22 +29,25 @@ function prefersReducedMotion(): boolean {
 export function getInitialTheme(): ThemeMode {
   if (typeof window === 'undefined') return 'black';
   const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-  return saved === 'light' ? 'light' : 'black';
+  return isThemeMode(saved) ? saved : 'black';
 }
 
 function writeThemeAttributes(mode: ThemeMode) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.dataset.theme = mode;
-  if (mode === 'black') {
-    root.classList.add('dark');
-  } else {
+  if (mode === 'light') {
     root.classList.remove('dark');
+  } else {
+    root.classList.add('dark');
   }
 
   const metaTheme = document.querySelector('meta[name="theme-color"]');
   if (metaTheme) {
-    metaTheme.setAttribute('content', mode === 'light' ? '#F4F5F7' : '#000000');
+    metaTheme.setAttribute(
+      'content',
+      mode === 'light' ? '#F4F5F7' : mode === 'newyear2027' ? '#050507' : '#000000'
+    );
   }
 }
 
@@ -191,7 +198,7 @@ export function useTheme() {
   const [theme, setThemeState] = useState<ThemeMode>(() => {
     if (typeof document !== 'undefined') {
       const current = document.documentElement.dataset.theme;
-      if (current === 'light' || current === 'black') return current;
+      if (isThemeMode(current)) return current;
     }
     return getInitialTheme();
   });
@@ -201,22 +208,27 @@ export function useTheme() {
   }, []);
 
   const setTheme = useCallback((nextMode: ThemeMode, origin?: ThemeOrigin) => {
-    setThemeState((prev) => {
-      if (prev === nextMode) return prev;
-      try {
-        window.localStorage.setItem(THEME_STORAGE_KEY, nextMode);
-      } catch {
-        // Ignore storage quota / privacy mode errors
-      }
-      applyThemeWithIris(nextMode, origin);
-      window.dispatchEvent(new CustomEvent('aurafut-theme-change', { detail: nextMode }));
-      return nextMode;
-    });
+    const current =
+      typeof document !== 'undefined' && isThemeMode(document.documentElement.dataset.theme)
+        ? document.documentElement.dataset.theme
+        : getInitialTheme();
+    if (current === nextMode) return;
+
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, nextMode);
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+    applyThemeWithIris(nextMode, origin);
+    setThemeState(nextMode);
+    window.dispatchEvent(new CustomEvent('aurafut-theme-change', { detail: nextMode }));
   }, []);
 
   const toggleTheme = useCallback(
     (origin?: ThemeOrigin) => {
-      setTheme(theme === 'light' ? 'black' : 'light', origin);
+      const next: ThemeMode =
+        theme === 'light' ? 'black' : theme === 'black' ? 'newyear2027' : 'light';
+      setTheme(next, origin);
     },
     [setTheme, theme]
   );
@@ -224,14 +236,15 @@ export function useTheme() {
   useEffect(() => {
     const syncHandler = (e: Event) => {
       const detail = (e as CustomEvent<ThemeMode>).detail;
-      if (detail === 'light' || detail === 'black') {
-        setThemeState(detail);
+      if (isThemeMode(detail)) {
+        setThemeState((prev) => (prev === detail ? prev : detail));
       }
     };
     const storageHandler = (e: StorageEvent) => {
-      if (e.key === THEME_STORAGE_KEY && (e.newValue === 'light' || e.newValue === 'black')) {
-        setThemeState(e.newValue);
-        applyThemeWithIris(e.newValue);
+      if (e.key === THEME_STORAGE_KEY && isThemeMode(e.newValue)) {
+        const nextMode = e.newValue;
+        setThemeState((prev) => (prev === nextMode ? prev : nextMode));
+        applyThemeWithIris(nextMode);
       }
     };
     window.addEventListener('aurafut-theme-change', syncHandler);

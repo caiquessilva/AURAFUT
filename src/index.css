@@ -36,6 +36,34 @@ html[data-theme="black"] {
   --fifa-shield-empty-inner: linear-gradient(180deg, #121215 0%, #050507 100%);
 }
 
+html[data-theme="newyear2027"] {
+  color-scheme: dark;
+  --app-bg: #050507;
+  --app-bg-soft: #0A0805;
+  --app-surface: #0F0C07;
+  --app-surface-hover: #18130A;
+  --app-border: #2C2412;
+  --app-text: #FAF7F0;
+  --app-text-secondary: #E8DFC8;
+  --app-muted: #B6A888;
+  --app-gold-text: #FDE68A;
+  --app-emerald-text: #10B981;
+  --app-red-text: #EF4444;
+  --app-header-bg: rgba(7, 6, 4, 0.9);
+  --app-nav-bg: rgba(7, 6, 4, 0.95);
+  --app-modal-backdrop: rgba(5, 4, 2, 0.85);
+  --fifa-shield-inner: linear-gradient(180deg, #1C1609 0%, #0C0904 60%, #050507 100%);
+  --fifa-shield-empty-inner: linear-gradient(180deg, #141008 0%, #050507 100%);
+}
+
+html[data-theme="newyear2027"] header.sticky {
+  top: calc(31px + env(safe-area-inset-top, 0px));
+}
+
+html[data-theme="newyear2027"] header.pt-safe {
+  padding-top: 0;
+}
+
 html[data-theme="light"] {
   color-scheme: light;
   --app-bg: #F4F5F7;
@@ -145,6 +173,13 @@ html.theme-iris-active::view-transition-new(root) {
     inset 0 0 32px rgba(245, 183, 0, 0.4);
 }
 
+.aurafut-theme-shockwave[data-target="newyear2027"] {
+  border-color: #fde68a;
+  box-shadow:
+    0 0 54px rgba(253, 230, 138, 0.9),
+    inset 0 0 36px rgba(245, 183, 0, 0.45);
+}
+
 /* Fallback instant smooth cross-fade when View Transitions API is unavailable */
 html.theme-transitioning,
 html.theme-transitioning *,
@@ -241,6 +276,18 @@ html[data-theme="black"] .aura-wordmark-text,
   );
 }
 
+html[data-theme="newyear2027"] .aura-wordmark-text {
+  background-image: linear-gradient(
+    110deg,
+    #fffdf5 0%,
+    #fde68a 26%,
+    #f5b700 48%,
+    #fffdf5 66%,
+    #fde68a 86%,
+    #fffdf5 100%
+  );
+}
+
 html[data-theme="light"] .aura-wordmark-text {
   background-image: linear-gradient(
     110deg,
@@ -290,117 +337,141 @@ html[data-theme="light"] .aura-wordmark-text {
   }
 }
 
-/* Site-wide All Black & White theme mapping for existing utility palette */
+/* Site-wide All Black, White & New Year 2027 theme mapping for existing utility palette */
 html[data-theme="black"] .bg-\[\#0B0E14\],
+html[data-theme="newyear2027"] .bg-\[\#0B0E14\],
 html[data-theme="light"] .bg-\[\#0B0E14\] {
   background-color: var(--app-bg);
 }
 
 html[data-theme="black"] .bg-\[\#07090C\],
+html[data-theme="newyear2027"] .bg-\[\#07090C\],
 html[data-theme="light"] .bg-\[\#07090C\] {
   background-color: var(--app-bg-soft);
 }
 
 html[data-theme="black"] .bg-\[\#0B0E14\]\/70,
+html[data-theme="newyear2027"] .bg-\[\#0B0E14\]\/70,
 html[data-theme="light"] .bg-\[\#0B0E14\]\/70 {
   background-color: var(--app-bg-soft);
 }
 
 html[data-theme="black"] .bg-\[\#0B0E14\]\/80,
+html[data-theme="newyear2027"] .bg-\[\#0B0E14\]\/80,
 html[data-theme="light"] .bg-\[\#0B0E14\]\/80,
 html[data-theme="black"] .bg-\[\#0B0E14\]\/85,
+html[data-theme="newyear2027"] .bg-\[\#0B0E14\]\/85,
 html[data-theme="light"] .bg-\[\#0B0E14\]\/85 {
   background-color: var(--app-modal-backdrop);
 }
 
 html[data-theme="black"] .bg-\[\#0B0E14\]\/90,
+html[data-theme="newyear2027"] .bg-\[\#0B0E14\]\/90,
 html[data-theme="light"] .bg-\[\#0B0E14\]\/90 {
   background-color: var(--app-header-bg);
 }
 
 html[data-theme="black"] .bg-\[\#0B0E14\]\/95,
+html[data-theme="newyear2027"] .bg-\[\#0B0E14\]\/95,
 html[data-theme="light"] .bg-\[\#0B0E14\]\/95 {
   background-color: var(--app-nav-bg);
 }
 
 html[data-theme="black"] .bg-\[\#151B26\],
+html[data-theme="newyear2027"] .bg-\[\#151B26\],
 html[data-theme="light"] .bg-\[\#151B26\] {
   background-color: var(--app-surface);
 }
 
 html[data-theme="black"] .bg-\[\#151B26\]\/50,
+html[data-theme="newyear2027"] .bg-\[\#151B26\]\/50,
 html[data-theme="light"] .bg-\[\#151B26\]\/50 {
   background-color: color-mix(in srgb, var(--app-surface) 70%, transparent);
 }
 
 html[data-theme="black"] .bg-\[\#232B3A\],
+html[data-theme="newyear2027"] .bg-\[\#232B3A\],
 html[data-theme="light"] .bg-\[\#232B3A\] {
   background-color: var(--app-border);
 }
 
 html[data-theme="black"] .hover\:bg-\[\#0B0E14\]:hover,
+html[data-theme="newyear2027"] .hover\:bg-\[\#0B0E14\]:hover,
 html[data-theme="light"] .hover\:bg-\[\#0B0E14\]:hover {
   background-color: var(--app-bg);
 }
 
 html[data-theme="black"] .hover\:bg-\[\#151B26\]:hover,
+html[data-theme="newyear2027"] .hover\:bg-\[\#151B26\]:hover,
 html[data-theme="light"] .hover\:bg-\[\#151B26\]:hover {
   background-color: var(--app-surface-hover);
 }
 
 html[data-theme="black"] .hover\:bg-\[\#232B3A\]:hover,
+html[data-theme="newyear2027"] .hover\:bg-\[\#232B3A\]:hover,
 html[data-theme="light"] .hover\:bg-\[\#232B3A\]:hover {
   background-color: var(--app-border);
 }
 
 html[data-theme="black"] .border-\[\#232B3A\],
+html[data-theme="newyear2027"] .border-\[\#232B3A\],
 html[data-theme="light"] .border-\[\#232B3A\] {
   border-color: var(--app-border);
 }
 
 html[data-theme="black"] .border-\[\#232B3A\]\/60,
+html[data-theme="newyear2027"] .border-\[\#232B3A\]\/60,
 html[data-theme="light"] .border-\[\#232B3A\]\/60,
 html[data-theme="black"] .border-\[\#232B3A\]\/70,
+html[data-theme="newyear2027"] .border-\[\#232B3A\]\/70,
 html[data-theme="light"] .border-\[\#232B3A\]\/70 {
   border-color: color-mix(in srgb, var(--app-border) 75%, transparent);
 }
 
 html[data-theme="black"] .border-\[\#F8FAFC\],
+html[data-theme="newyear2027"] .border-\[\#F8FAFC\],
 html[data-theme="light"] .border-\[\#F8FAFC\] {
   border-color: var(--app-text);
 }
 
 html[data-theme="black"] .hover\:border-\[\#F8FAFC\]\/70:hover,
+html[data-theme="newyear2027"] .hover\:border-\[\#F8FAFC\]\/70:hover,
 html[data-theme="light"] .hover\:border-\[\#F8FAFC\]\/70:hover {
   border-color: color-mix(in srgb, var(--app-text) 55%, transparent);
 }
 
 html[data-theme="black"] .text-\[\#F8FAFC\],
+html[data-theme="newyear2027"] .text-\[\#F8FAFC\],
 html[data-theme="light"] .text-\[\#F8FAFC\] {
   color: var(--app-text);
 }
 
 html[data-theme="black"] .hover\:text-\[\#F8FAFC\]:hover,
+html[data-theme="newyear2027"] .hover\:text-\[\#F8FAFC\]:hover,
 html[data-theme="light"] .hover\:text-\[\#F8FAFC\]:hover {
   color: var(--app-text);
 }
 
 html[data-theme="black"] .text-\[\#CBD5E1\],
+html[data-theme="newyear2027"] .text-\[\#CBD5E1\],
 html[data-theme="light"] .text-\[\#CBD5E1\] {
   color: var(--app-text-secondary);
 }
 
 html[data-theme="black"] .text-\[\#94A3B8\],
+html[data-theme="newyear2027"] .text-\[\#94A3B8\],
 html[data-theme="light"] .text-\[\#94A3B8\] {
   color: var(--app-muted);
 }
 
 html[data-theme="black"] .text-\[\#94A3B8\]\/80,
+html[data-theme="newyear2027"] .text-\[\#94A3B8\]\/80,
 html[data-theme="light"] .text-\[\#94A3B8\]\/80 {
   color: color-mix(in srgb, var(--app-muted) 85%, transparent);
 }
 
 html[data-theme="black"] .placeholder\:text-\[\#94A3B8\]\/60::placeholder,
+html[data-theme="newyear2027"] .placeholder\:text-\[\#94A3B8\]\/60::placeholder,
 html[data-theme="light"] .placeholder\:text-\[\#94A3B8\]\/60::placeholder {
   color: color-mix(in srgb, var(--app-muted) 72%, transparent);
 }
@@ -425,20 +496,30 @@ html[data-theme="light"] button.bg-\[\#151B26\].border {
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
+/* Subtle warm champagne sheen on cards in New Year 2027 mode */
+html[data-theme="newyear2027"] section.bg-\[\#151B26\],
+html[data-theme="newyear2027"] div.bg-\[\#151B26\].border {
+  box-shadow: 0 0 0 1px rgba(245, 183, 0, 0.08);
+}
+
 /* Auth hero backdrop gradients matching active theme */
 html[data-theme="black"] .from-\[\#0B0E14\],
+html[data-theme="newyear2027"] .from-\[\#0B0E14\],
 html[data-theme="light"] .from-\[\#0B0E14\] {
   --tw-gradient-from: var(--app-bg) var(--tw-gradient-from-position);
 }
 html[data-theme="black"] .from-\[\#0B0E14\]\/50,
+html[data-theme="newyear2027"] .from-\[\#0B0E14\]\/50,
 html[data-theme="light"] .from-\[\#0B0E14\]\/50 {
   --tw-gradient-from: color-mix(in srgb, var(--app-bg) 50%, transparent) var(--tw-gradient-from-position);
 }
 html[data-theme="black"] .to-\[\#0B0E14\],
+html[data-theme="newyear2027"] .to-\[\#0B0E14\],
 html[data-theme="light"] .to-\[\#0B0E14\] {
   --tw-gradient-to: var(--app-bg) var(--tw-gradient-to-position);
 }
 html[data-theme="black"] .to-\[\#0B0E14\]\/60,
+html[data-theme="newyear2027"] .to-\[\#0B0E14\]\/60,
 html[data-theme="light"] .to-\[\#0B0E14\]\/60 {
   --tw-gradient-to: color-mix(in srgb, var(--app-bg) 60%, transparent) var(--tw-gradient-to-position);
 }
