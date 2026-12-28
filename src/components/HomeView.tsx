@@ -110,7 +110,7 @@ export function HomeView({
   if (showAuraView) {
     return (
       <div className="space-y-5 max-w-4xl mx-auto">
-        <section className="rounded-2xl bg-[#151B26] border border-[#F5B700]/40 p-5 sm:p-6 space-y-5">
+        <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/35 p-5 sm:p-6 space-y-5">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="font-display text-xl sm:text-2xl font-extrabold tracking-[0.14em] uppercase text-[#F5B700] leading-tight">
@@ -124,7 +124,7 @@ export function HomeView({
             <button
               type="button"
               onClick={() => onSwitchAuraMode(false)}
-              className="min-h-[38px] px-4 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-xs font-extrabold tracking-[0.14em] uppercase text-[#F8FAFC] hover:border-[#F5B700]/60 transition-colors whitespace-nowrap shrink-0"
+              className="min-h-[38px] px-4 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-xs font-extrabold tracking-[0.14em] uppercase text-[#F8FAFC] hover:border-[#F5B700]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               AURA PRO
             </button>
@@ -139,24 +139,24 @@ export function HomeView({
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5 text-center">
-            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A]/70 py-2.5 px-2">
-              <p className="text-[11px] text-[#94A3B8]">Meus Torneios</p>
-              <p className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#F5B700]">
+          <div className="grid grid-cols-3 divide-x divide-[#232B3A] border-y border-[#232B3A] py-3 text-center">
+            <div className="px-2">
+              <p className="font-mono text-2xl font-extrabold tabular-nums text-[#F5B700] leading-none">
                 {organizedChampsCount}
               </p>
+              <p className="text-[11px] font-medium text-[#94A3B8] mt-1">Meus Torneios</p>
             </div>
-            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A]/70 py-2.5 px-2">
-              <p className="text-[11px] text-[#94A3B8]">Em Andamento</p>
-              <p className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#10B981]">
+            <div className="px-2">
+              <p className="font-mono text-2xl font-extrabold tabular-nums text-[#10B981] leading-none">
                 {ongoingOrganizedCount}
               </p>
+              <p className="text-[11px] font-medium text-[#94A3B8] mt-1">Em Andamento</p>
             </div>
-            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A]/70 py-2.5 px-2">
-              <p className="text-[11px] text-[#94A3B8]">Times no App</p>
-              <p className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#F8FAFC]">
+            <div className="px-2">
+              <p className="font-mono text-2xl font-extrabold tabular-nums text-[#F8FAFC] leading-none">
                 {registeredTeamsCount}
               </p>
+              <p className="text-[11px] font-medium text-[#94A3B8] mt-1">Times no App</p>
             </div>
           </div>
 
@@ -164,7 +164,7 @@ export function HomeView({
             <button
               type="button"
               onClick={onCreateChampionship}
-              className="min-h-[48px] px-5 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+              className="aura-btn-gold min-h-[48px] px-5 rounded-xl text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               Criar Campeonato
@@ -172,7 +172,7 @@ export function HomeView({
             <button
               type="button"
               onClick={onOpenTeamsDirectory}
-              className="min-h-[48px] px-5 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#10B981]/60 text-[#F8FAFC] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors"
+              className="min-h-[48px] px-5 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#10B981]/60 text-[#F8FAFC] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Users className="w-4 h-4 text-[#10B981]" />
               Times Cadastrados ({registeredTeamsCount})
@@ -203,7 +203,7 @@ export function HomeView({
             <button
               type="button"
               onClick={onOpenChampionships}
-              className="min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#F5B700]/50 active:scale-[0.97] transition-all"
+              className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
             >
               <Trophy className="w-6 h-6 text-[#F5B700] shrink-0" />
               <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -217,7 +217,7 @@ export function HomeView({
             <button
               type="button"
               onClick={onOpenTeamsDirectory}
-              className="min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#10B981]/50 active:scale-[0.97] transition-all"
+              className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
             >
               <Users className="w-6 h-6 text-[#10B981] shrink-0" />
               <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -231,7 +231,7 @@ export function HomeView({
             <button
               type="button"
               onClick={onOpenNotifications}
-              className="min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#F5B700]/50 active:scale-[0.97] transition-all"
+              className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
             >
               <Bell className="w-6 h-6 text-[#F5B700] shrink-0" />
               <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -253,7 +253,7 @@ export function HomeView({
         <button
           type="button"
           onClick={onOpenRachao}
-          className="w-full rounded-2xl bg-[#151B26] border border-[#F5B700]/45 hover:border-[#F5B700] p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+          className="aura-card-gold w-full rounded-2xl bg-[#151B26] border border-[#F5B700]/45 hover:border-[#F5B700] hover:-translate-y-0.5 p-4 flex items-center justify-between gap-3 text-left transition-all cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="h-11 w-11 rounded-xl bg-[#F5B700]/15 border border-[#F5B700]/40 flex items-center justify-center shrink-0">
@@ -268,7 +268,7 @@ export function HomeView({
               </p>
             </div>
           </div>
-          <span className="shrink-0 min-h-[34px] px-3 rounded-xl bg-[#F5B700] text-[#0B0E14] text-xs font-extrabold inline-flex items-center">
+          <span className="aura-btn-gold shrink-0 min-h-[34px] px-3.5 rounded-xl text-[#0B0E14] text-xs font-extrabold inline-flex items-center">
             Abrir
           </span>
         </button>
@@ -322,7 +322,7 @@ export function HomeView({
           <button
             type="button"
             onClick={onOpenChampionships}
-            className="min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#F5B700]/50 active:scale-[0.97] transition-all"
+            className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
           >
             <Trophy className="w-6 h-6 text-[#F5B700] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -338,7 +338,7 @@ export function HomeView({
           <button
             type="button"
             onClick={onOpenOpenChampionships}
-            className="min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#10B981]/50 active:scale-[0.97] transition-all"
+            className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
           >
             <Ticket className="w-6 h-6 text-[#10B981] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -352,7 +352,7 @@ export function HomeView({
           <button
             type="button"
             onClick={onOpenAgenda}
-            className="min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#10B981]/50 active:scale-[0.97] transition-all"
+            className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
           >
             <CalendarIcon className="w-6 h-6 text-[#10B981] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -368,7 +368,7 @@ export function HomeView({
           <button
             type="button"
             onClick={onOpenNotifications}
-            className="min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#F5B700]/50 active:scale-[0.97] transition-all"
+            className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
           >
             <Bell className="w-6 h-6 text-[#F5B700] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -387,11 +387,11 @@ export function HomeView({
         </div>
       </section>
 
-      {/* Featured RACHAO Shortcut */}
+      {/* Featured Rachão Spotlight */}
       <button
         type="button"
         onClick={onOpenRachao}
-        className="w-full rounded-2xl bg-[#151B26] border border-[#F5B700]/45 hover:border-[#F5B700] p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+        className="aura-card-gold w-full rounded-2xl bg-[#151B26] border border-[#F5B700]/45 hover:border-[#F5B700] hover:-translate-y-0.5 p-4 flex items-center justify-between gap-3 text-left transition-all cursor-pointer"
       >
         <div className="flex items-center gap-3 min-w-0">
           <div className="h-11 w-11 rounded-xl bg-[#F5B700]/15 border border-[#F5B700]/40 flex items-center justify-center shrink-0">
@@ -406,7 +406,7 @@ export function HomeView({
             </p>
           </div>
         </div>
-        <span className="shrink-0 min-h-[34px] px-3 rounded-xl bg-[#F5B700] text-[#0B0E14] text-xs font-extrabold inline-flex items-center">
+        <span className="aura-btn-gold shrink-0 min-h-[34px] px-3.5 rounded-xl text-[#0B0E14] text-xs font-extrabold inline-flex items-center">
           Abrir
         </span>
       </button>

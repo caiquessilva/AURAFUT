@@ -952,7 +952,7 @@ function ArenaAppContent() {
   return (
     <div className="min-h-dvh bg-[#0B0E14] text-[#F8FAFC] app-main-pb">
       {/* Cross-Platform Top Bar (safe-area aware for iOS notch, Android & PC) */}
-      <header className="sticky top-0 z-30 pt-safe px-safe bg-[#0B0E14]/90 backdrop-blur-md border-b border-[#232B3A]">
+      <header className="aura-header-rim sticky top-0 z-30 pt-safe px-safe bg-[#0B0E14]/90 backdrop-blur-xl border-b border-[#232B3A]">
         <div className="max-w-6xl mx-auto h-[58px] sm:h-[64px] px-3.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-6">
           <div className="flex items-center gap-2 min-w-0 shrink-0">
             {activeTab !== 'home' && (
@@ -1082,6 +1082,7 @@ function ArenaAppContent() {
 
       {/* Main Content Container */}
       <main className="max-w-6xl mx-auto px-page-safe pt-4 sm:pt-6">
+        <div key={activeTab} className="aura-page-enter">
         {needsRootEmailVerification && firebaseUser && (
           <div className="mb-5 rounded-2xl bg-[#151B26] border border-[#F5B700]/55 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="min-w-0 space-y-1">
@@ -1365,12 +1366,13 @@ function ArenaAppContent() {
             onToast={showToast}
           />
         )}
+        </div>
       </main>
 
       {/* Mobile Fixed Bottom Tab Bar (Thumb Zone, strictly 5 uncrowded tabs, safe-area aware) */}
       <nav
         aria-label="Navegação principal"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 app-bottom-nav bg-[#0B0E14]/95 backdrop-blur-md border-t border-[#232B3A] grid grid-cols-5 items-stretch"
+        className="aura-header-rim md:hidden fixed bottom-0 left-0 right-0 z-40 app-bottom-nav bg-[#0B0E14]/95 backdrop-blur-xl border-t border-[#232B3A] grid grid-cols-5 items-stretch"
       >
         {(
           [
@@ -1389,10 +1391,16 @@ function ArenaAppContent() {
               key={id}
               type="button"
               onClick={() => navigateTo(id)}
-              className={`min-h-[52px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer px-0.5 ${
+              className={`relative min-h-[52px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer px-0.5 ${
                 active ? 'text-[#F5B700]' : 'text-[#94A3B8]'
               }`}
             >
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 left-1/2 -translate-x-1/2 w-8 h-[2px] rounded-full bg-[#F5B700]"
+                />
+              )}
               <span className="relative inline-flex">
                 <Icon className="w-[20px] h-[20px]" strokeWidth={active ? 2.4 : 2} />
                 {badge > 0 && (
@@ -1414,7 +1422,7 @@ function ArenaAppContent() {
 
       {/* Non-Blocking Toast (safe-area aware) */}
       {toastMsg && (
-        <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-[#151B26] border border-[#F5B700]/50 text-xs sm:text-sm font-medium text-[#F8FAFC] shadow-xl max-w-[92vw] sm:max-w-lg text-center">
+        <div className="aura-card fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-[#151B26]/95 backdrop-blur-md border border-[#F5B700]/45 text-xs sm:text-sm font-medium text-[#F8FAFC] max-w-[92vw] sm:max-w-lg text-center">
           {toastMsg}
         </div>
       )}

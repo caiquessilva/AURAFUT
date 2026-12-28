@@ -182,7 +182,7 @@ export function SponsorsView({ appName = 'AURA FUT', onBack }: SponsorsViewProps
             <button
               type="button"
               onClick={scrollToProposal}
-              className="solo-cta-google min-h-[46px] px-5 rounded-xl text-[#0B0E14] font-extrabold text-xs sm:text-sm tracking-wide inline-flex items-center justify-center gap-1.5 hover:brightness-105 active:scale-[0.98] transition-all cursor-pointer whitespace-nowrap"
+              className="aura-btn-gold min-h-[46px] px-5 rounded-xl text-[#0B0E14] font-extrabold text-xs sm:text-sm tracking-wide inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
               Quero patrocinar
               <ArrowUpRight className="w-4 h-4 shrink-0" />
@@ -199,7 +199,7 @@ export function SponsorsView({ appName = 'AURA FUT', onBack }: SponsorsViewProps
       </section>
 
       {/* Compact Official Sponsors Bar — Logos Only */}
-      <section className="rounded-2xl bg-[#07090C] border border-[#232B3A] px-4 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <section className="aura-card rounded-2xl bg-[#07090C] border border-[#232B3A] px-4 py-4 sm:px-6 sm:py-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="text-center sm:text-left space-y-0.5 shrink-0">
           <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#F5B700]">
             Quem já está em campo
@@ -287,12 +287,12 @@ export function SponsorsView({ appName = 'AURA FUT', onBack }: SponsorsViewProps
                   setSelectedTierId(tier.id);
                   scrollToProposal();
                 }}
-                className={`w-full text-left rounded-2xl p-4 sm:p-5 border flex flex-col gap-3 transition-all cursor-pointer active:scale-[0.99] ${
+                className={`w-full text-left rounded-2xl p-4 sm:p-5 border flex flex-col gap-3 transition-all cursor-pointer active:scale-[0.99] hover:-translate-y-0.5 ${
                   isSelected
-                    ? 'bg-[#151B26] border-[#F5B700] shadow-[0_10px_28px_rgba(245,183,0,0.14)]'
+                    ? 'aura-card-gold bg-[#151B26] border-[#F5B700]'
                     : tier.featured
-                    ? 'bg-[#151B26] border-[#F5B700]/55 hover:border-[#F5B700]'
-                    : 'bg-[#151B26] border-[#232B3A] hover:border-[#F5B700]/50'
+                    ? 'aura-card-gold bg-[#151B26] border-[#F5B700]/55 hover:border-[#F5B700]'
+                    : 'aura-card bg-[#151B26] border-[#232B3A] hover:border-[#F5B700]/50'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2.5">
@@ -352,7 +352,7 @@ export function SponsorsView({ appName = 'AURA FUT', onBack }: SponsorsViewProps
       {/* Compact Direct Proposal Section (16px inputs on mobile prevent iOS Safari zoom) */}
       <section
         id="proposta-patrocinio"
-        className="rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-4 sm:p-6 space-y-4 scroll-mt-20"
+        className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-4 sm:p-6 space-y-4 scroll-mt-20"
       >
         <div className="space-y-1 max-w-2xl">
           <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#F5B700]">
@@ -410,7 +410,7 @@ export function SponsorsView({ appName = 'AURA FUT', onBack }: SponsorsViewProps
           <button
             type="button"
             onClick={handleCopy}
-            className="min-h-[46px] px-4 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] active:scale-[0.98] text-[#0B0E14] font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap"
+            className="aura-btn-gold min-h-[46px] px-4 rounded-xl text-[#0B0E14] font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
           >
             {copied ? <Check className="w-4 h-4 shrink-0" /> : <Copy className="w-4 h-4 shrink-0" />}
             {copied ? 'Copiada!' : 'Copiar proposta'}

@@ -82,19 +82,19 @@ export function AuraTeamsView({
         </div>
       )}
 
-      <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-5">
-        <p className="text-[11px] font-bold tracking-widest uppercase text-[#F5B700]">
+      <header className="space-y-1 pb-3 border-b border-[#232B3A]">
+        <p className="text-xs font-semibold tracking-[0.14em] uppercase text-[#F5B700]">
           AURA · Organizador
         </p>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F8FAFC] mt-0.5">
-          Times Cadastrados ({registeredTeams.length})
+        <h1 className="font-display text-[28px] sm:text-4xl font-extrabold tracking-wide leading-tight text-[#F8FAFC] tabular-nums">
+          Times cadastrados ({registeredTeams.length})
         </h1>
-        <p className="text-xs sm:text-sm text-[#94A3B8] mt-1">
+        <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
           Equipes reais registradas no aplicativo para acompanhar e convidar nos seus campeonatos.
         </p>
-      </section>
+      </header>
 
-      <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-5 space-y-3.5">
+      <section className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-5 space-y-3.5">
         <div className="relative w-full sm:w-72">
           <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -165,7 +165,7 @@ export function AuraTeamsView({
                   )}
 
                   <div className="flex items-center justify-end pt-2 border-t border-[#232B3A]/70">
-                    <span className="min-h-[30px] px-2.5 rounded-lg bg-[#151B26] border border-[#232B3A] text-[11px] font-semibold text-[#94A3B8] inline-flex items-center gap-1">
+                    <span className="text-xs font-semibold text-[#94A3B8] inline-flex items-center gap-1.5">
                       <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
                       {isCurrent ? 'Seu time' : 'AURA PRO'}
                     </span>

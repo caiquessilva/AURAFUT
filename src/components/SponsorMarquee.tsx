@@ -11,7 +11,7 @@ export function SponsorMarquee({ onOpenSponsors }: SponsorMarqueeProps) {
   return (
     <section
       aria-label="Nossos patrocinadores oficiais"
-      className="relative w-full overflow-hidden rounded-2xl border border-[#232B3A] bg-[#07090C] px-3.5 py-3.5 sm:px-5 sm:py-4"
+      className="aura-card relative w-full overflow-hidden rounded-2xl border border-[#232B3A] bg-[#07090C] px-3.5 py-3.5 sm:px-5 sm:py-4"
     >
       {/* Subtle gold stadium glow */}
       <div
@@ -51,7 +51,7 @@ export function SponsorMarquee({ onOpenSponsors }: SponsorMarqueeProps) {
           <button
             type="button"
             onClick={onOpenSponsors}
-            className="w-full sm:w-auto sm:self-center md:self-auto min-h-[44px] md:min-h-[40px] px-4 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] active:scale-[0.98] text-[#0B0E14] font-extrabold text-xs tracking-wide inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0"
+            className="aura-btn-gold w-full sm:w-auto sm:self-center md:self-auto min-h-[44px] md:min-h-[40px] px-4 rounded-xl text-[#0B0E14] font-extrabold text-xs tracking-wide inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             Seja um patrocinador
             <ArrowUpRight className="w-4 h-4 shrink-0" />

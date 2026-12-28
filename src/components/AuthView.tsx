@@ -528,7 +528,7 @@ export function AuthView({
   return (
     <div className="min-h-dvh bg-[#0B0E14] text-[#F8FAFC] flex flex-col overflow-x-clip">
       {/* Standard Cross-Platform Top Bar (matches App.tsx across Android, iPhone & Web) */}
-      <header className="sticky top-0 z-30 pt-safe px-safe bg-[#0B0E14]/90 backdrop-blur-md border-b border-[#232B3A]">
+      <header className="aura-header-rim sticky top-0 z-30 pt-safe px-safe bg-[#0B0E14]/90 backdrop-blur-xl border-b border-[#232B3A]">
         <div className="max-w-6xl mx-auto h-[58px] sm:h-[64px] px-3.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
           <div className="aura-wordmark whitespace-nowrap shrink-0 select-none pointer-events-none">
             <span className="aura-wordmark-text text-[20px] min-[400px]:text-[24px] sm:text-[28px]">
@@ -575,9 +575,9 @@ export function AuthView({
           />
         ) : (
         <>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
+        <div className="aura-page-enter grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
           {/* Left Anime Key-Visual Arena Card (strictly official black, gold & emerald palette) */}
-          <section className="relative lg:col-span-6 min-h-[250px] sm:min-h-[300px] lg:min-h-[580px] rounded-2xl overflow-hidden bg-black border border-[#F5B700]/35 shadow-[0_20px_50px_rgba(0,0,0,0.45)] flex flex-col justify-between p-5 sm:p-8 lg:p-10">
+          <section className="relative lg:col-span-6 min-h-[268px] sm:min-h-[320px] lg:min-h-[600px] rounded-2xl overflow-hidden bg-black border border-[#F5B700]/35 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] flex flex-col justify-between p-5 sm:p-8 lg:p-10">
             {/* Anime-styled obsidian & blazing gold stadium artwork */}
             {!heroImgFailed && (
               <img
@@ -656,8 +656,8 @@ export function AuthView({
                 </div>
               )}
 
-              <div className="space-y-2">
-                <h1 className="solo-headline-aura font-display text-3xl sm:text-4xl lg:text-[52px] font-extrabold tracking-wide leading-[1.02] text-white text-balance">
+              <div className="space-y-2.5">
+                <h1 className="solo-headline-aura font-display text-[34px] sm:text-4xl lg:text-[54px] font-extrabold tracking-tight leading-[0.98] text-white text-balance">
                   O jogo de rua com aura de estádio.
                 </h1>
                 <p className="text-xs sm:text-sm text-zinc-200/90 leading-relaxed max-w-md">
@@ -736,7 +736,7 @@ export function AuthView({
                 data-google-auth="true"
                 disabled={loading}
                 onClick={handleGoogleSignIn}
-                className="solo-cta-google w-full min-h-[50px] rounded-xl text-[#0B0E14] font-extrabold text-sm tracking-wide flex items-center justify-center gap-2.5 hover:brightness-105 active:scale-[0.99] transition-all disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
+                className="aura-btn-gold w-full min-h-[50px] rounded-xl text-[#0B0E14] font-extrabold text-sm tracking-wide flex items-center justify-center gap-2.5 disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <ShieldCheck className="w-4 h-4 shrink-0" />
                 {loading
@@ -949,7 +949,7 @@ export function AuthView({
           }}
         />
 
-        <footer className="text-center text-xs text-[#94A3B8] pt-1 pb-2">
+        <footer className="text-center text-xs text-[#94A3B8] pt-4 mt-1 border-t border-[#232B3A]/70 pb-2">
           {appConfig.appName} · Futebol de raiz com gestão organizada
         </footer>
         </>

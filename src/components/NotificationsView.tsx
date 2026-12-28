@@ -694,7 +694,7 @@ export function NotificationsView({
       {filter === 'all' && (
         <section
           aria-label="Lembretes automáticos gratuitos"
-          className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 space-y-3.5"
+          className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/30 p-4 sm:p-5 space-y-3.5"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-0.5 min-w-0">
@@ -832,7 +832,7 @@ export function NotificationsView({
               return (
                 <div
                   key={group.championshipId}
-                  className="rounded-2xl bg-[#151B26] border border-[#232B3A] overflow-hidden"
+                  className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] overflow-hidden"
                 >
                   <div className="px-4 py-3 border-b border-[#232B3A] flex items-center justify-between gap-3">
                     <div className="min-w-0">
@@ -1192,7 +1192,7 @@ export function NotificationsView({
       {/* Compact Inline-Expandable Notifications List */}
       {visibleNotifications.length === 0 ? (
         filter === 'all' && myChampMatchAlerts.length > 0 ? null : (
-          <div className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-8 text-center space-y-2">
+          <div className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] p-8 text-center space-y-2">
             <Bell className="w-7 h-7 text-[#94A3B8] mx-auto" />
             <p className="text-sm font-semibold text-[#F8FAFC]">
               {filter === 'unread' ? 'Nenhum aviso pendente' : 'Sua caixa de avisos está vazia'}
@@ -1205,7 +1205,7 @@ export function NotificationsView({
           </div>
         )
       ) : (
-        <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] divide-y divide-[#232B3A] overflow-hidden">
+        <section className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] divide-y divide-[#232B3A] overflow-hidden">
           {visibleNotifications.map((n) => {
             const isOpen = !selectionMode && expandedId === n.id;
             const isUnread = !n.read;

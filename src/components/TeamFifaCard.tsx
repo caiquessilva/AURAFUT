@@ -50,14 +50,15 @@ export function TeamFifaCard({
 }: TeamFifaCardProps) {
   if (!team) {
     return (
-      <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-7">
+      <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-7">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
           <div className="md:col-span-5 flex justify-center">
+            <div className="aura-shield-halo">
             <button
               type="button"
               onClick={onCreateTeam}
               aria-label="Cadastrar meu time"
-              className="group relative w-[240px] sm:w-[260px] aspect-[3/3.65] p-[2px] transition-transform active:scale-[0.98] hover:scale-[1.015] focus:outline-none"
+              className="group relative w-[240px] sm:w-[260px] aspect-[3/3.65] p-[2px] transition-transform active:scale-[0.98] hover:scale-[1.015] focus:outline-none cursor-pointer"
               style={{
                 clipPath: FIFA_SHIELD_CLIP,
                 background:
@@ -76,6 +77,7 @@ export function TeamFifaCard({
                 </div>
               </div>
             </button>
+            </div>
           </div>
 
           <div className="md:col-span-7 text-center md:text-left space-y-4">
@@ -94,7 +96,7 @@ export function TeamFifaCard({
             <button
               type="button"
               onClick={onCreateTeam}
-              className="w-full sm:w-auto min-h-[48px] px-7 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 active:scale-[0.98] transition-all"
+              className="aura-btn-gold w-full sm:w-auto min-h-[48px] px-7 rounded-xl text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <ShieldPlus className="w-4 h-4" />
               Cadastrar Meu Time
@@ -110,10 +112,11 @@ export function TeamFifaCard({
   const hasSocials = Boolean(team.instagram || team.facebook || team.twitter);
 
   return (
-    <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-6">
+    <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-6">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-center">
         {/* FIFA Shield Card: STRICTLY the team image/logo, zero text */}
         <div className="md:col-span-5 flex flex-col items-center gap-4">
+          <div className="aura-shield-halo">
           <div
             className="relative w-[min(248px,76vw)] sm:w-[268px] lg:w-[280px] aspect-[3/3.65] p-[2px] shrink-0"
             style={{
@@ -141,6 +144,7 @@ export function TeamFifaCard({
               />
             </div>
           </div>
+          </div>
 
           {/* Mobile info cleanly OUTSIDE the image-only card */}
           <div className="flex md:hidden flex-col items-center gap-3 w-full max-w-[310px] text-center">
@@ -156,36 +160,36 @@ export function TeamFifaCard({
               </p>
             </div>
 
-            <div className="w-full grid grid-cols-4 gap-1.5 text-center">
-              <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] py-2 px-1">
-                <span className="block font-mono text-base font-extrabold tabular-nums text-[#10B981]">
+            <div className="w-full grid grid-cols-4 divide-x divide-[#232B3A] border-y border-[#232B3A] py-2.5 text-center">
+              <div className="px-1">
+                <span className="block font-mono text-lg font-extrabold tabular-nums text-[#10B981]">
                   {winsCount}
                 </span>
-                <span className="block text-[11px] font-semibold text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-[#94A3B8]">
                   Vitórias
                 </span>
               </div>
-              <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] py-2 px-1">
-                <span className="block font-mono text-base font-extrabold tabular-nums text-[#F5B700]">
+              <div className="px-1">
+                <span className="block font-mono text-lg font-extrabold tabular-nums text-[#F5B700]">
                   {drawsCount}
                 </span>
-                <span className="block text-[11px] font-semibold text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-[#94A3B8]">
                   Empates
                 </span>
               </div>
-              <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] py-2 px-1">
-                <span className="block font-mono text-base font-extrabold tabular-nums text-[#EF4444]">
+              <div className="px-1">
+                <span className="block font-mono text-lg font-extrabold tabular-nums text-[#EF4444]">
                   {lossesCount}
                 </span>
-                <span className="block text-[11px] font-semibold text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-[#94A3B8]">
                   Derrotas
                 </span>
               </div>
-              <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] py-2 px-1">
-                <span className="block font-mono text-base font-extrabold tabular-nums text-[#F8FAFC]">
+              <div className="px-1">
+                <span className="block font-mono text-lg font-extrabold tabular-nums text-[#F8FAFC]">
                   {matchesCount}
                 </span>
-                <span className="block text-[11px] font-semibold text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-[#94A3B8]">
                   Jogos
                 </span>
               </div>
@@ -242,14 +246,14 @@ export function TeamFifaCard({
               </div>
 
               {team.validationStatus === 'approved' && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#10B981]/15 border border-[#10B981]/35 text-[11px] font-bold text-[#10B981] shrink-0">
-                  <ShieldCheck className="w-3.5 h-3.5" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#10B981] shrink-0">
+                  <ShieldCheck className="w-4 h-4" />
                   Validado
                 </span>
               )}
               {team.validationStatus === 'rejected' && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#EF4444]/15 border border-[#EF4444]/35 text-[11px] font-bold text-[#EF4444] shrink-0">
-                  <ShieldAlert className="w-3.5 h-3.5" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EF4444] shrink-0">
+                  <ShieldAlert className="w-4 h-4" />
                   Ajuste pendente
                 </span>
               )}
@@ -265,43 +269,43 @@ export function TeamFifaCard({
               </div>
             )}
 
-            {/* Stats strictly outside the logo card */}
-            <div className="grid grid-cols-4 gap-2 text-center">
-              <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] py-2.5 px-2">
-                <span className="block font-mono text-lg font-extrabold tabular-nums text-[#10B981]">
+            {/* Hairline architectural stat strip (zero nested boxes) */}
+            <div className="grid grid-cols-4 divide-x divide-[#232B3A] border-y border-[#232B3A] py-3 text-center">
+              <div className="px-2">
+                <span className="block font-mono text-2xl font-extrabold tabular-nums text-[#10B981] leading-none">
                   {winsCount}
                 </span>
-                <span className="block text-[11px] font-semibold text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-[#94A3B8] mt-1">
                   Vitórias
                 </span>
               </div>
-              <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] py-2.5 px-2">
-                <span className="block font-mono text-lg font-extrabold tabular-nums text-[#F5B700]">
+              <div className="px-2">
+                <span className="block font-mono text-2xl font-extrabold tabular-nums text-[#F5B700] leading-none">
                   {drawsCount}
                 </span>
-                <span className="block text-[11px] font-semibold text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-[#94A3B8] mt-1">
                   Empates
                 </span>
               </div>
-              <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] py-2.5 px-2">
-                <span className="block font-mono text-lg font-extrabold tabular-nums text-[#EF4444]">
+              <div className="px-2">
+                <span className="block font-mono text-2xl font-extrabold tabular-nums text-[#EF4444] leading-none">
                   {lossesCount}
                 </span>
-                <span className="block text-[11px] font-semibold text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-[#94A3B8] mt-1">
                   Derrotas
                 </span>
               </div>
-              <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] py-2.5 px-2">
-                <span className="block font-mono text-lg font-extrabold tabular-nums text-[#F8FAFC]">
+              <div className="px-2">
+                <span className="block font-mono text-2xl font-extrabold tabular-nums text-[#F8FAFC] leading-none">
                   {matchesCount}
                 </span>
-                <span className="block text-[11px] font-semibold text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-[#94A3B8] mt-1">
                   Jogos
                 </span>
               </div>
             </div>
 
-            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-3.5 space-y-2">
+            <div className="space-y-2 pt-0.5">
               <div className="flex items-start justify-between gap-3 text-xs">
                 <span className="text-[#94A3B8] flex items-center gap-1.5 shrink-0 pt-0.5">
                   <CalendarClock className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
@@ -313,7 +317,7 @@ export function TeamFifaCard({
               </div>
 
               {team.homeVenue && (
-                <div className="flex items-center justify-between gap-2 text-xs pt-2 border-t border-[#232B3A]/70">
+                <div className="flex items-center justify-between gap-2 text-xs pt-2 border-t border-[#232B3A]/60">
                   <span className="text-[#94A3B8]">Mando / Arena</span>
                   <span className="font-medium text-[#F8FAFC] text-right truncate max-w-[65%]">
                     {team.homeVenue}

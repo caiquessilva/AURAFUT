@@ -8,8 +8,22 @@ export interface AppUpdateEntry {
 // Keep every entry short, honest, and super easy for anyone to read (no technical jargon).
 export const APP_UPDATES_LOG: AppUpdateEntry[] = [
   {
-    id: '2026-12-22-root-delete-champ',
+    id: '2026-12-28-visual-aura-redesign',
     date: 'Hoje',
+    title: 'Visual refinado em todo o site',
+    summary:
+      'Aprimoramos iluminação de fundo, bordas metálicas sutis, respiro entre informações, transições mais suaves entre abas e uma nova linha do tempo nesta página de Log.',
+  },
+  {
+    id: '2026-12-28-rachao-launch',
+    date: 'Hoje',
+    title: 'Aba Rachão com sorteio rápido e teste de 1 hora',
+    summary:
+      'Agora dá para digitar ou colar a lista de amigos, escolher 2, 3 ou 4 times, sortear em um toque, decidir quem começa na moeda e mandar tudo pronto no WhatsApp.',
+  },
+  {
+    id: '2026-12-22-root-delete-champ',
+    date: 'Anterior',
     title: 'Exclusão de campeonatos exclusiva do dono',
     summary:
       'Adicionamos o botão para apagar campeonatos com confirmação de segurança na aba Torneios, liberado apenas para a conta principal do app.',

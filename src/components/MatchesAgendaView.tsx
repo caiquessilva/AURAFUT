@@ -245,10 +245,10 @@ export function MatchesAgendaView({
 
       {/* Main Content */}
       {!myTeam ? (
-        <div className="rounded-2xl bg-[#151B26] border border-[#F5B700]/35 p-8 text-center space-y-3">
+        <div className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/35 p-8 text-center space-y-3">
           <ShieldPlus className="w-9 h-9 text-[#F5B700] mx-auto" />
-          <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">
-            CADASTRE AGORA SUA EQUIPE
+          <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F8FAFC] text-balance">
+            Cadastre sua equipe
           </h2>
           <p className="text-sm text-[#94A3B8] max-w-md mx-auto">
             Você ainda não cadastrou um time. Crie seu clube para desbloquear sua agenda, desafios e jogos oficiais.
@@ -257,7 +257,7 @@ export function MatchesAgendaView({
             <button
               type="button"
               onClick={onRequireTeamSetup}
-              className="min-h-[44px] px-5 rounded-xl bg-[#F5B700] text-[#0B0E14] font-bold text-sm inline-flex items-center gap-2 hover:bg-[#D9A300] transition-colors"
+              className="aura-btn-gold min-h-[44px] px-5 rounded-xl text-[#0B0E14] font-bold text-sm inline-flex items-center gap-2 cursor-pointer"
             >
               <ShieldPlus className="w-4 h-4" />
               Cadastrar Equipe
@@ -273,7 +273,7 @@ export function MatchesAgendaView({
           </div>
         </div>
       ) : groupedByChamp.length === 0 ? (
-        <div className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-8 text-center space-y-3">
+        <div className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] p-8 text-center space-y-3">
           <Calendar className="w-8 h-8 text-[#10B981] mx-auto" />
           <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">
             {activeFilterChamp && activeFilterChamp.status === 'open'
@@ -374,7 +374,7 @@ export function MatchesAgendaView({
                     return (
                       <article
                         key={m.id}
-                        className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 flex flex-col justify-between gap-4"
+                        className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] hover:border-[#F5B700]/40 p-5 flex flex-col justify-between gap-4 transition-colors"
                       >
                         {/* Top Metadata Row (Zero Pills) */}
                         <div className="flex items-center justify-between gap-3 text-xs">

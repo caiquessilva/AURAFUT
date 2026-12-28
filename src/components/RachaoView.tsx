@@ -677,9 +677,9 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
         </div>
       ) : !canUseTool ? (
         /* COMPACT PAYWALL / 1-HOUR DEVICE-LOCKED TRIAL */
-        <section className="rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-4 sm:p-6 space-y-4">
+        <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-4 sm:p-6 space-y-4">
           <div className="space-y-1.5">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F8FAFC] leading-tight">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F8FAFC] leading-tight text-balance">
               {isBlockedByDevice
                 ? 'Teste já usado neste aparelho'
                 : isTrialExpired
@@ -695,16 +695,16 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-2.5 sm:p-3">
+          <div className="grid grid-cols-3 divide-x divide-[#232B3A] border-y border-[#232B3A] py-3 text-center">
+            <div className="px-2">
               <p className="text-xs sm:text-sm font-bold text-[#F5B700]">1. Nomes</p>
               <p className="text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Digite ou cole</p>
             </div>
-            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-2.5 sm:p-3">
+            <div className="px-2">
               <p className="text-xs sm:text-sm font-bold text-[#10B981]">2. Sortear</p>
               <p className="text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Em 1 toque</p>
             </div>
-            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-2.5 sm:p-3">
+            <div className="px-2">
               <p className="text-xs sm:text-sm font-bold text-[#F8FAFC]">3. Jogar</p>
               <p className="text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Mande no grupo</p>
             </div>
@@ -716,7 +716,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
                 type="button"
                 disabled={startingTrial}
                 onClick={handleStartTrial}
-                className="flex-1 min-h-[48px] px-5 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] active:scale-[0.98] text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
+                className="aura-btn-gold flex-1 min-h-[48px] px-5 rounded-xl text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <Shuffle className="w-4 h-4 shrink-0" />
                 {startingTrial ? 'Ativando...' : 'Testar grátis por 1 hora'}
@@ -773,7 +773,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
         /* ULTRA-SIMPLE 3-STEP RACHAO TOOL */
         <div className="space-y-3">
           {/* STEP 1: Add friends */}
-          <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 space-y-3">
+          <section className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="grid grid-cols-2 p-0.5 rounded-xl bg-[#0B0E14] border border-[#232B3A]">
                 <button
@@ -921,7 +921,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
           </section>
 
           {/* STEP 2: Teams count + BIG Draw button + optional drawer */}
-          <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 space-y-3">
+          <section className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <span className="text-xs font-semibold text-[#94A3B8] mr-1">Times:</span>
@@ -1033,7 +1033,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
               <button
                 type="button"
                 onClick={handleDrawTeams}
-                className="flex-1 min-h-[50px] px-5 rounded-xl bg-gradient-to-r from-[#F5B700] via-[#FDE68A] to-[#F5B700] text-[#0B0E14] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 active:scale-[0.99] transition-transform cursor-pointer shadow-[0_6px_22px_rgba(245,183,0,0.22)]"
+                className="aura-btn-gold flex-1 min-h-[50px] px-5 rounded-xl text-[#0B0E14] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Shuffle className={`w-5 h-5 ${isShuffling ? 'animate-spin' : ''}`} />
                 {players.length < minPlayersNeeded
@@ -1058,7 +1058,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
           {drawnTeams.length > 0 && (
             <section className="space-y-3">
               {/* Quick Actions Bar */}
-              <div className="rounded-2xl bg-[#151B26] border border-[#F5B700]/35 p-3.5 space-y-2.5">
+              <div className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/35 p-3.5 space-y-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <a
                     href={`https://wa.me/?text=${encodeURIComponent(
@@ -1202,7 +1202,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
                 {drawnTeams.map((team, tIdx) => (
                   <div
                     key={team.id}
-                    className={`rounded-2xl bg-[#151B26] border overflow-hidden ${
+                    className={`aura-card rounded-2xl bg-[#151B26] border overflow-hidden transition-colors ${
                       startingTeamName === team.name
                         ? 'border-[#F5B700]'
                         : 'border-[#232B3A]'
