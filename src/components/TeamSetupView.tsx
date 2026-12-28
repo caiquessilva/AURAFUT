@@ -380,37 +380,29 @@ export function TeamSetupView({
               <span className="font-display text-lg font-bold text-[#F8FAFC] truncate">
                 {isEditing ? 'Editar Clube' : 'Cadastro do Clube'}
               </span>
-              <span className="px-2 py-0.5 rounded bg-[#F5B700]/15 border border-[#F5B700]/45 text-[11px] font-extrabold tracking-[0.12em] text-[#F5B700] whitespace-nowrap">
-                AURA PRO
-              </span>
             </div>
           </div>
         </header>
       )}
 
-      <div className="max-w-4xl mx-auto px-page-safe pt-4 sm:pt-6">
-        <div className="flex items-center justify-between gap-4 mb-6">
+      <div className="max-w-4xl mx-auto px-page-safe pt-3 sm:pt-5">
+        <div className="flex items-center justify-between gap-4 mb-4">
           <div>
-            <div className="flex items-center gap-2">
-              <p className="text-xs font-semibold text-[#F5B700]">
-                {isEditing ? 'Editar Clube' : `Bem-vindo, ${username}`}
-              </p>
-              <span className="px-1.5 py-0.5 rounded bg-[#F5B700]/15 border border-[#F5B700]/45 text-[11px] font-extrabold tracking-wider text-[#F5B700] whitespace-nowrap">
-                AURA PRO
-              </span>
-            </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-wide text-[#F8FAFC] text-balance">
+            <p className="text-xs font-semibold text-[#F5B700]">
+              {isEditing ? 'Editar Clube' : `Bem-vindo, ${username}`}
+            </p>
+            <h1 className="font-display text-[28px] sm:text-4xl font-bold tracking-wide text-[#F8FAFC] text-balance">
               {isEditing ? 'Atualizar Dados do Time' : 'Cadastre Seu Time'}
             </h1>
-            <p className="text-sm text-[#94A3B8] mt-1">
-              Monte a identidade oficial do clube para ativar seu card AURA PRO e participar de campeonatos.
+            <p className="text-xs sm:text-sm text-[#94A3B8] mt-1">
+              Monte a identidade do clube para ativar seu escudo e participar de campeonatos.
             </p>
           </div>
           {onCancel && (
             <button
               type="button"
               onClick={onCancel}
-              className="hidden sm:flex min-h-[44px] px-4 rounded-xl bg-[#151B26] border border-[#232B3A] text-sm font-medium text-[#F8FAFC] items-center gap-2 hover:border-[#F5B700]/50 whitespace-nowrap shrink-0"
+              className="hidden sm:flex min-h-[42px] px-4 rounded-xl bg-[#151B26] border border-[#232B3A] text-sm font-medium text-[#F8FAFC] items-center gap-2 hover:border-[#F5B700]/50 whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-4 h-4" />
               {cancelLabel || 'Voltar'}
@@ -418,9 +410,9 @@ export function TeamSetupView({
           )}
         </div>
 
-        <form onSubmit={handleSave} className="space-y-6">
+        <form onSubmit={handleSave} className="space-y-4">
           {/* Crest / Logo Section */}
-          <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 space-y-5">
+          <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-5 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h2 className="font-display text-xl font-bold text-[#F8FAFC]">
@@ -468,7 +460,7 @@ export function TeamSetupView({
                     initials:
                       crestBuilder.initials ||
                       name.slice(0, 3).toUpperCase() ||
-                      'AURA',
+                      'CLB',
                   }}
                   teamName={name || 'Seu Time'}
                   size="xl"
@@ -511,7 +503,7 @@ export function TeamSetupView({
                             initials: e.target.value.toUpperCase().slice(0, 4),
                           }))
                         }
-                        placeholder="Ex.: AURA"
+                        placeholder="Ex.: RFC"
                         className="w-full min-h-[44px] px-3 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-sm font-mono uppercase text-[#F8FAFC] focus:outline-none focus:border-[#F5B700]"
                       />
                     </div>

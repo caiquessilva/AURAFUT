@@ -5330,7 +5330,7 @@ export function ChampionshipsView({
               ? 'Tente buscar por outro nome ou limpar os filtros.'
               : canCreateChamp
               ? 'Organize um torneio nesta categoria e convide as equipes cadastradas no aplicativo.'
-              : 'Ainda não há campeonatos nesta categoria. Aguarde novas ligas AURA ou utilize um código de convite.'}
+              : 'Ainda não há campeonatos nesta categoria. Aguarde novas ligas ou utilize um código de convite.'}
           </p>
           {champSearch.trim() ? (
             <button

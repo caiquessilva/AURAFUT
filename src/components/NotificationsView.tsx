@@ -611,7 +611,7 @@ export function NotificationsView({
         recipientUid: uid,
         senderUid: uid,
         type: 'newsletter',
-        title: `Boletim AURA FUT · ${cityName}`.slice(0, LIMITS.NOTIF_TITLE_MAX),
+        title: `Boletim · ${cityName}`.slice(0, LIMITS.NOTIF_TITLE_MAX),
         body: `Olá ${clubGreeting}! Há ${openCount} campeonatos abertos na plataforma${
           myTeam ? ` (${cityChamps.length} em ${myTeam.city})` : ''
         }. Mantenha sua agenda em dia para receber novos convites.`.slice(
@@ -633,7 +633,7 @@ export function NotificationsView({
   }
 
   return (
-    <div className="space-y-4 max-w-4xl mx-auto">
+    <div className="space-y-3.5 max-w-4xl mx-auto">
       <div>
         <button
           type="button"

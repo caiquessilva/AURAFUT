@@ -109,12 +109,12 @@ export function HomeView({
 
   if (showAuraView) {
     return (
-      <div className="space-y-5 max-w-4xl mx-auto">
-        <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/35 p-5 sm:p-6 space-y-5">
+      <div className="space-y-3.5 sm:space-y-4 max-w-4xl mx-auto">
+        <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/35 p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="font-display text-xl sm:text-2xl font-extrabold tracking-[0.14em] uppercase text-[#F5B700] leading-tight">
-                AURA <span className="text-[#F8FAFC] tracking-[0.06em] text-base sm:text-lg font-bold">· Criador de Campeonatos</span>
+              <p className="font-display text-xl sm:text-2xl font-extrabold tracking-wide text-[#F8FAFC] leading-tight">
+                Criador de campeonatos
               </p>
               <p className="text-xs text-[#94A3B8] truncate mt-0.5">
                 Organizador @{userPublic.username}
@@ -124,76 +124,71 @@ export function HomeView({
             <button
               type="button"
               onClick={() => onSwitchAuraMode(false)}
-              className="min-h-[38px] px-4 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-xs font-extrabold tracking-[0.14em] uppercase text-[#F8FAFC] hover:border-[#F5B700]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[36px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-xs font-bold text-[#F8FAFC] hover:border-[#F5B700]/60 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              AURA PRO
+              Meu time
             </button>
           </div>
 
-          <div className="space-y-1.5">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-wide text-[#F8FAFC] text-balance">
-              Monte e gerencie seus campeonatos completos.
-            </h1>
-            <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-              Crie ligas ou mata-matas com mandante e visitante alternados, coletes obrigatórios, horários espaçados por modalidade, sede no mapa e links de convite privados.
-            </p>
-          </div>
+          <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
+            Monte ligas ou mata-matas com mandante e visitante alternados, coletes, horários espaçados, sede no mapa e convites privados.
+          </p>
 
-          <div className="grid grid-cols-3 divide-x divide-[#232B3A] border-y border-[#232B3A] py-3 text-center">
+          <div className="grid grid-cols-3 divide-x divide-[#232B3A] border-y border-[#232B3A] py-2.5 text-center">
             <div className="px-2">
-              <p className="font-mono text-2xl font-extrabold tabular-nums text-[#F5B700] leading-none">
+              <p className="font-mono text-xl sm:text-2xl font-extrabold tabular-nums text-[#F5B700] leading-none">
                 {organizedChampsCount}
               </p>
-              <p className="text-[11px] font-medium text-[#94A3B8] mt-1">Meus Torneios</p>
+              <p className="text-[11px] font-medium text-[#94A3B8] mt-1">Meus torneios</p>
             </div>
             <div className="px-2">
-              <p className="font-mono text-2xl font-extrabold tabular-nums text-[#10B981] leading-none">
+              <p className="font-mono text-xl sm:text-2xl font-extrabold tabular-nums text-[#10B981] leading-none">
                 {ongoingOrganizedCount}
               </p>
-              <p className="text-[11px] font-medium text-[#94A3B8] mt-1">Em Andamento</p>
+              <p className="text-[11px] font-medium text-[#94A3B8] mt-1">Em andamento</p>
             </div>
             <div className="px-2">
-              <p className="font-mono text-2xl font-extrabold tabular-nums text-[#F8FAFC] leading-none">
+              <p className="font-mono text-xl sm:text-2xl font-extrabold tabular-nums text-[#F8FAFC] leading-none">
                 {registeredTeamsCount}
               </p>
-              <p className="text-[11px] font-medium text-[#94A3B8] mt-1">Times no App</p>
+              <p className="text-[11px] font-medium text-[#94A3B8] mt-1">Times no app</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button
               type="button"
               onClick={onCreateChampionship}
-              className="aura-btn-gold min-h-[48px] px-5 rounded-xl text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="aura-btn-gold min-h-[44px] px-4 rounded-xl text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              Criar Campeonato
+              Criar campeonato
             </button>
             <button
               type="button"
               onClick={onOpenTeamsDirectory}
-              className="min-h-[48px] px-5 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#10B981]/60 text-[#F8FAFC] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[44px] px-4 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#10B981]/60 text-[#F8FAFC] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <Users className="w-4 h-4 text-[#10B981]" />
-              Times Cadastrados ({registeredTeamsCount})
+              Times cadastrados ({registeredTeamsCount})
             </button>
           </div>
         </section>
 
-        <section className="space-y-3">
-          <h2 className="font-display text-lg sm:text-xl font-bold tracking-wide text-[#F8FAFC]">
-            Menu Rápido
+        <section className="space-y-2">
+          <h2 className="font-display text-lg font-bold tracking-wide text-[#F8FAFC]">
+            Menu rápido
           </h2>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
             <button
               type="button"
               onClick={onCreateChampionship}
-              className="min-h-[112px] rounded-2xl bg-[#F5B700] text-[#0B0E14] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:bg-[#D9A300] active:scale-[0.97] transition-all"
+              className="aura-btn-gold min-h-[90px] sm:min-h-[96px] rounded-2xl text-[#0B0E14] p-3 flex flex-col items-center justify-center gap-1 text-center cursor-pointer"
             >
-              <Plus className="w-6 h-6 shrink-0" />
+              <Plus className="w-5 h-5 shrink-0" />
               <span className="text-xs sm:text-sm font-extrabold leading-tight">
-                Criar Campeonato
+                Criar campeonato
               </span>
               <span className="text-[11px] font-semibold text-[#0B0E14]/80">
                 Novo torneio
@@ -203,9 +198,9 @@ export function HomeView({
             <button
               type="button"
               onClick={onOpenChampionships}
-              className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+              className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
             >
-              <Trophy className="w-6 h-6 text-[#F5B700] shrink-0" />
+              <Trophy className="w-5 h-5 text-[#F5B700] shrink-0" />
               <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
                 Campeonatos
               </span>
@@ -217,11 +212,11 @@ export function HomeView({
             <button
               type="button"
               onClick={onOpenTeamsDirectory}
-              className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+              className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
             >
-              <Users className="w-6 h-6 text-[#10B981] shrink-0" />
+              <Users className="w-5 h-5 text-[#10B981] shrink-0" />
               <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
-                Times Cadastrados
+                Times
               </span>
               <span className="text-[11px] font-mono tabular-nums text-[#10B981]">
                 {registeredTeamsCount} {registeredTeamsCount === 1 ? 'time' : 'times'}
@@ -231,9 +226,9 @@ export function HomeView({
             <button
               type="button"
               onClick={onOpenNotifications}
-              className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+              className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
             >
-              <Bell className="w-6 h-6 text-[#F5B700] shrink-0" />
+              <Bell className="w-5 h-5 text-[#F5B700] shrink-0" />
               <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
                 Avisos
               </span>
@@ -243,8 +238,8 @@ export function HomeView({
                 }`}
               >
                 {unreadCount > 0
-                  ? `${unreadCount} ${unreadCount === 1 ? 'novo aviso' : 'novos avisos'}`
-                  : 'Alertas da liga'}
+                  ? `${unreadCount} ${unreadCount === 1 ? 'novo' : 'novos'}`
+                  : 'Alertas'}
               </span>
             </button>
           </div>
@@ -281,25 +276,20 @@ export function HomeView({
   }
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
-      {/* Header label for AURA PRO + optional switch to AURA for authorized creators */}
-      <div className="flex items-center justify-between gap-2">
-        <span className="font-display text-xl sm:text-2xl font-extrabold tracking-[0.18em] uppercase text-[#F5B700] truncate">
-          AURA PRO
-        </span>
-
-        {isAuraAuthorized && (
+    <div className="space-y-3.5 sm:space-y-4 max-w-4xl mx-auto">
+      {isAuraAuthorized && (
+        <div className="flex items-center justify-end">
           <button
             type="button"
             onClick={() => onSwitchAuraMode(true)}
-            className="min-h-[38px] px-4 rounded-xl bg-[#151B26] border border-[#F5B700]/55 text-xs font-extrabold tracking-[0.14em] uppercase text-[#F5B700] hover:bg-[#F5B700]/10 transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[34px] px-3.5 rounded-xl bg-[#151B26] border border-[#F5B700]/50 text-xs font-bold text-[#F5B700] hover:bg-[#F5B700]/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            Abrir AURA
+            Modo organizador
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      {/* FIFA-Style Simple Team Card */}
+      {/* Underground Football Crest & Team Card */}
       <TeamFifaCard
         team={team}
         username={userPublic.username}
@@ -312,19 +302,19 @@ export function HomeView({
         onEditTeam={onEditTeam}
       />
 
-      {/* Menu Rápido AURA PRO */}
-      <section className="space-y-3">
-        <h2 className="font-display text-lg sm:text-xl font-bold tracking-wide text-[#F8FAFC]">
-          Menu Rápido
+      {/* Compact Quick Menu */}
+      <section className="space-y-2">
+        <h2 className="font-display text-lg font-bold tracking-wide text-[#F8FAFC]">
+          Menu rápido
         </h2>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
           <button
             type="button"
             onClick={onOpenChampionships}
-            className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+            className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
           >
-            <Trophy className="w-6 h-6 text-[#F5B700] shrink-0" />
+            <Trophy className="w-5 h-5 text-[#F5B700] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
               Campeonatos
             </span>
@@ -338,11 +328,11 @@ export function HomeView({
           <button
             type="button"
             onClick={onOpenOpenChampionships}
-            className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+            className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
           >
-            <Ticket className="w-6 h-6 text-[#10B981] shrink-0" />
+            <Ticket className="w-5 h-5 text-[#10B981] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
-              Inscrever em Campeonatos
+              Inscrições
             </span>
             <span className="text-[11px] font-mono tabular-nums text-[#10B981]">
               {openChampionshipsCount} {openChampionshipsCount === 1 ? 'aberto' : 'abertos'}
@@ -352,25 +342,25 @@ export function HomeView({
           <button
             type="button"
             onClick={onOpenAgenda}
-            className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+            className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
           >
-            <CalendarIcon className="w-6 h-6 text-[#10B981] shrink-0" />
+            <CalendarIcon className="w-5 h-5 text-[#10B981] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
-              Próximos Jogos
+              Próximos jogos
             </span>
             <span className="text-[11px] font-mono tabular-nums text-[#94A3B8]">
               {upcomingMatches.length > 0
                 ? `${upcomingMatches.length} agendado${upcomingMatches.length > 1 ? 's' : ''}`
-                : 'Agenda do time'}
+                : 'Agenda'}
             </span>
           </button>
 
           <button
             type="button"
             onClick={onOpenNotifications}
-            className="aura-card min-h-[112px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 flex flex-col items-center justify-center gap-1.5 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+            className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
           >
-            <Bell className="w-6 h-6 text-[#F5B700] shrink-0" />
+            <Bell className="w-5 h-5 text-[#F5B700] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
               Avisos
             </span>
@@ -380,8 +370,8 @@ export function HomeView({
               }`}
             >
               {unreadCount > 0
-                ? `${unreadCount} ${unreadCount === 1 ? 'novo aviso' : 'novos avisos'}`
-                : 'Alertas do clube'}
+                ? `${unreadCount} ${unreadCount === 1 ? 'novo' : 'novos'}`
+                : 'Alertas'}
             </span>
           </button>
         </div>

@@ -903,7 +903,7 @@ function ArenaAppContent() {
           setActiveTab('home');
           setTabHistory([]);
           window.scrollTo({ top: 0, behavior: 'smooth' });
-          showToast('Time cadastrado com sucesso! Bem-vindo ao AURA PRO.');
+          showToast('Time cadastrado com sucesso!');
           loadWorkspaceData(firebaseUser);
         }}
       />
@@ -1035,13 +1035,13 @@ function ArenaAppContent() {
                     setActiveTab('home');
                   }
                 }}
-                className={`h-9 sm:h-[38px] px-2.5 sm:px-3.5 rounded-xl border text-[11px] sm:text-[13px] font-extrabold tracking-[0.12em] sm:tracking-[0.14em] uppercase flex items-center justify-center whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                className={`h-9 sm:h-[36px] px-2.5 sm:px-3 rounded-xl border text-[11px] sm:text-xs font-bold flex items-center justify-center whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   isAuraTabActive
                     ? 'bg-[#F5B700] border-[#F5B700] text-[#0B0E14]'
                     : 'bg-[#151B26] border-[#F5B700]/55 text-[#F5B700] hover:bg-[#F5B700]/10'
                 }`}
               >
-                {isAuraTabActive ? 'AURA PRO' : 'AURA'}
+                {isAuraTabActive ? 'Meu time' : 'Org.'}
               </button>
             )}
             {isGlobalAdminSession && (
@@ -1081,7 +1081,7 @@ function ArenaAppContent() {
       )}
 
       {/* Main Content Container */}
-      <main className="max-w-6xl mx-auto px-page-safe pt-4 sm:pt-6">
+      <main className="max-w-6xl mx-auto px-page-safe pt-3 sm:pt-5">
         <div key={activeTab} className="aura-page-enter">
         {needsRootEmailVerification && firebaseUser && (
           <div className="mb-5 rounded-2xl bg-[#151B26] border border-[#F5B700]/55 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -12,8 +12,162 @@ import { formatSlotLabel } from '../lib/schedule';
 import { CrestAvatar } from './CrestAvatar';
 import { SocialLinksRow } from './SocialLinksRow';
 
-const FIFA_SHIELD_CLIP =
-  'polygon(50% 0%, 93% 10%, 98% 20%, 96% 68%, 85% 84%, 50% 100%, 15% 84%, 4% 68%, 2% 20%, 7% 10%)';
+// Classic underground football club crest silhouette (crown-notched top, winged shoulders, chevron tip)
+const SHIELD_OUTER_PATH =
+  'M130 6 L160 18 L236 30 C244 32 248 39 248 47 L244 166 C240 226 196 270 130 304 C64 270 20 226 16 166 L12 47 C12 39 16 32 24 30 L100 18 Z';
+const SHIELD_MID_PATH =
+  'M130 16 L156 27 L228 38 C234 39 237 44 237 50 L233 163 C229 218 190 258 130 291 C70 258 31 218 27 163 L23 50 C23 44 26 39 32 38 L104 27 Z';
+const SHIELD_INNER_PATH =
+  'M130 24 L153 34 L221 45 C225 46 228 49 228 54 L224 160 C220 211 185 248 130 279 C75 248 40 211 36 160 L32 54 C32 49 35 46 39 45 L107 34 Z';
+
+function UndergroundCrestFrame({
+  variant = 'filled',
+  idSuffix,
+  children,
+}: {
+  variant?: 'filled' | 'empty';
+  idSuffix: string;
+  children: React.ReactNode;
+}) {
+  const goldId = `ug-gold-${idSuffix}`;
+  const clipId = `ug-clip-${idSuffix}`;
+  const sheenId = `ug-sheen-${idSuffix}`;
+  const stripeId = `ug-stripe-${idSuffix}`;
+
+  return (
+    <div className="aura-shield-halo relative w-[min(212px,62vw)] sm:w-[228px] lg:w-[244px] aspect-[260/310] shrink-0 select-none">
+      <svg
+        viewBox="0 0 260 310"
+        className="w-full h-full drop-shadow-[0_14px_26px_rgba(0,0,0,0.48)]"
+        aria-hidden="true"
+      >
+        <defs>
+          <linearGradient id={goldId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#9A6B00" />
+            <stop offset="28%" stopColor="#F5B700" />
+            <stop offset="52%" stopColor="#FDE68A" />
+            <stop offset="76%" stopColor="#C48F00" />
+            <stop offset="100%" stopColor="#7C5600" />
+          </linearGradient>
+
+          <linearGradient id={sheenId} x1="50%" y1="0%" x2="50%" y2="100%">
+            <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.14" />
+            <stop offset="38%" stopColor="#F5B700" stopOpacity="0.04" />
+            <stop offset="100%" stopColor="#000000" stopOpacity="0.28" />
+          </linearGradient>
+
+          <pattern
+            id={stripeId}
+            width="22"
+            height="22"
+            patternUnits="userSpaceOnUse"
+            patternTransform="rotate(32)"
+          >
+            <rect width="11" height="22" fill="#F5B700" fillOpacity="0.045" />
+          </pattern>
+
+          <clipPath id={clipId}>
+            <path d={SHIELD_INNER_PATH} />
+          </clipPath>
+        </defs>
+
+        {/* Outer forged-gold club crest silhouette */}
+        <path
+          d={SHIELD_OUTER_PATH}
+          fill={variant === 'filled' ? `url(#${goldId})` : 'rgba(245, 183, 0, 0.35)'}
+        />
+
+        {/* Dark gunmetal recessed armor channel */}
+        <path
+          d={SHIELD_MID_PATH}
+          style={{ fill: 'var(--app-bg)' }}
+          stroke="rgba(253, 230, 138, 0.25)"
+          strokeWidth="1"
+        />
+
+        {/* Inner crest surface with underground diagonal pitch stripes & subtle field markings */}
+        <g clipPath={`url(#${clipId})`}>
+          <rect
+            x="0"
+            y="0"
+            width="260"
+            height="310"
+            style={{
+              fill: variant === 'filled' ? 'var(--app-surface)' : 'var(--app-bg-soft)',
+            }}
+          />
+          <rect x="0" y="0" width="260" height="310" fill={`url(#${stripeId})`} />
+
+          {/* Subtle center-pitch geometry (reads football instantly, zero noise) */}
+          <line
+            x1="28"
+            y1="146"
+            x2="232"
+            y2="146"
+            stroke="#F5B700"
+            strokeOpacity="0.14"
+            strokeWidth="1"
+          />
+          <circle
+            cx="130"
+            cy="146"
+            r="56"
+            fill="none"
+            stroke="#F5B700"
+            strokeOpacity="0.16"
+            strokeWidth="1"
+          />
+          <path
+            d="M84 42 A46 46 0 0 0 176 42"
+            fill="none"
+            stroke="#F5B700"
+            strokeOpacity="0.12"
+            strokeWidth="1"
+          />
+          <path
+            d="M90 264 L130 232 L170 264"
+            fill="none"
+            stroke="#F5B700"
+            strokeOpacity="0.18"
+            strokeWidth="1.2"
+          />
+
+          {/* Metallic top-down lighting sheen */}
+          <rect x="0" y="0" width="260" height="310" fill={`url(#${sheenId})`} />
+        </g>
+
+        {/* Fine inner crest rim */}
+        <path
+          d={SHIELD_INNER_PATH}
+          fill="none"
+          stroke={variant === 'filled' ? `url(#${goldId})` : '#F5B700'}
+          strokeOpacity={variant === 'filled' ? 0.65 : 0.45}
+          strokeWidth={variant === 'filled' ? 1.5 : 1.2}
+          strokeDasharray={variant === 'empty' ? '6 5' : undefined}
+        />
+
+        {/* Underground club crest accents: top crown diamond + corner rivets + lower chevron seam */}
+        <polygon points="130,13 135,19 130,25 125,19" fill="#FDE68A" opacity="0.95" />
+        <circle cx="42" cy="52" r="2.6" fill="#F5B700" opacity="0.82" />
+        <circle cx="218" cy="52" r="2.6" fill="#F5B700" opacity="0.82" />
+        <path
+          d="M114 276 L130 292 L146 276"
+          fill="none"
+          stroke="#FDE68A"
+          strokeOpacity="0.7"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+
+      {/* Optical-centered emblem slot strictly inside the shield (ZERO text inside crest) */}
+      <div className="absolute inset-0 flex items-center justify-center pb-[9%] px-[16%]">
+        {children}
+      </div>
+    </div>
+  );
+}
 
 interface TeamFifaCardProps {
   team: Team | null;
@@ -50,56 +204,41 @@ export function TeamFifaCard({
 }: TeamFifaCardProps) {
   if (!team) {
     return (
-      <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-7">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+      <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-6">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
           <div className="md:col-span-5 flex justify-center">
-            <div className="aura-shield-halo">
             <button
               type="button"
               onClick={onCreateTeam}
               aria-label="Cadastrar meu time"
-              className="group relative w-[240px] sm:w-[260px] aspect-[3/3.65] p-[2px] transition-transform active:scale-[0.98] hover:scale-[1.015] focus:outline-none cursor-pointer"
-              style={{
-                clipPath: FIFA_SHIELD_CLIP,
-                background:
-                  'linear-gradient(155deg, rgba(245,183,0,0.85) 0%, rgba(245,183,0,0.32) 48%, rgba(245,183,0,0.78) 100%)',
-              }}
+              className="group transition-transform active:scale-[0.98] hover:scale-[1.02] focus:outline-none cursor-pointer"
             >
-              <div
-                className="w-full h-full flex items-center justify-center p-6"
-                style={{
-                  clipPath: FIFA_SHIELD_CLIP,
-                  background: 'var(--fifa-shield-empty-inner)',
-                }}
-              >
-                <div className="w-28 h-28 rounded-2xl bg-[#151B26] border border-dashed border-[#F5B700]/55 flex items-center justify-center group-hover:border-[#F5B700] transition-colors">
-                  <ShieldPlus className="w-12 h-12 text-[#F5B700]" />
+              <UndergroundCrestFrame variant="empty" idSuffix="empty">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#0B0E14]/90 border border-dashed border-[#F5B700]/55 flex items-center justify-center group-hover:border-[#F5B700] transition-colors">
+                  <ShieldPlus className="w-10 h-10 sm:w-11 sm:h-11 text-[#F5B700]" />
                 </div>
-              </div>
+              </UndergroundCrestFrame>
             </button>
-            </div>
           </div>
 
-          <div className="md:col-span-7 text-center md:text-left space-y-4">
-            <div className="space-y-1.5">
-              <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-[#F5B700]">
-                AURA PRO · @{username}
-              </p>
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-wide text-[#F8FAFC] text-balance">
-                Cadastre seu time para ativar seu perfil.
+          <div className="md:col-span-7 text-center md:text-left space-y-3">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-[#F5B700]">@{username}</p>
+              <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-wide text-[#F8FAFC] text-balance leading-tight">
+                Cadastre seu time para ativar o escudo.
               </h1>
               <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed max-w-md mx-auto md:mx-0">
-                Envie a imagem do time, informe cidade, biografia, redes sociais e os dias e horários disponíveis para jogar.
+                Envie a imagem do clube, cidade, redes sociais e os horários livres para jogar.
               </p>
             </div>
 
             <button
               type="button"
               onClick={onCreateTeam}
-              className="aura-btn-gold w-full sm:w-auto min-h-[48px] px-7 rounded-xl text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+              className="aura-btn-gold w-full sm:w-auto min-h-[44px] px-6 rounded-xl text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <ShieldPlus className="w-4 h-4" />
-              Cadastrar Meu Time
+              Cadastrar meu time
             </button>
           </div>
         </div>
@@ -112,42 +251,25 @@ export function TeamFifaCard({
   const hasSocials = Boolean(team.instagram || team.facebook || team.twitter);
 
   return (
-    <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-6">
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-5 md:gap-8 items-center">
-        {/* FIFA Shield Card: STRICTLY the team image/logo, zero text */}
-        <div className="md:col-span-5 flex flex-col items-center gap-4">
-          <div className="aura-shield-halo">
-          <div
-            className="relative w-[min(248px,76vw)] sm:w-[268px] lg:w-[280px] aspect-[3/3.65] p-[2px] shrink-0"
-            style={{
-              clipPath: FIFA_SHIELD_CLIP,
-              background:
-                'linear-gradient(155deg, #F5B700 0%, #9E7700 45%, #F5D97A 65%, #8C6A00 100%)',
-            }}
-          >
-            <div
-              className="w-full h-full flex items-center justify-center p-5"
-              style={{
-                clipPath: FIFA_SHIELD_CLIP,
-                background: 'var(--fifa-shield-inner)',
-              }}
-            >
-              <CrestAvatar
-                crestType={team.crestType}
-                crestImageUrl={team.crestImageUrl}
-                crestBuilder={team.crestBuilder}
-                teamName={team.name}
-                size="2xl"
-                fit="contain"
-                frameless
-                className="w-36 h-36 sm:w-44 sm:h-44 rounded-2xl"
-              />
-            </div>
-          </div>
-          </div>
+    <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-5">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-7 items-center">
+        {/* Underground Football Crest: STRICTLY the team image/logo, zero text inside */}
+        <div className="md:col-span-5 flex flex-col items-center gap-3">
+          <UndergroundCrestFrame variant="filled" idSuffix={team.id.slice(-8)}>
+            <CrestAvatar
+              crestType={team.crestType}
+              crestImageUrl={team.crestImageUrl}
+              crestBuilder={team.crestBuilder}
+              teamName={team.name}
+              size="2xl"
+              fit="contain"
+              frameless
+              className="w-full h-full max-w-[136px] max-h-[136px] sm:max-w-[148px] sm:max-h-[148px] rounded-xl drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]"
+            />
+          </UndergroundCrestFrame>
 
-          {/* Mobile info cleanly OUTSIDE the image-only card */}
-          <div className="flex md:hidden flex-col items-center gap-3 w-full max-w-[310px] text-center">
+          {/* Compact mobile info cleanly OUTSIDE the shield */}
+          <div className="flex md:hidden flex-col items-center gap-2.5 w-full max-w-[300px] text-center">
             <div className="space-y-0.5">
               <h1 className="font-display text-2xl font-extrabold tracking-wide text-[#F8FAFC] leading-tight">
                 {team.name}
@@ -160,81 +282,77 @@ export function TeamFifaCard({
               </p>
             </div>
 
-            <div className="w-full grid grid-cols-4 divide-x divide-[#232B3A] border-y border-[#232B3A] py-2.5 text-center">
+            <div className="w-full grid grid-cols-4 divide-x divide-[#232B3A] border-y border-[#232B3A] py-2 text-center">
               <div className="px-1">
-                <span className="block font-mono text-lg font-extrabold tabular-nums text-[#10B981]">
+                <span className="block font-mono text-base font-extrabold tabular-nums text-[#10B981] leading-none">
                   {winsCount}
                 </span>
-                <span className="block text-[11px] font-medium text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-[#94A3B8] mt-0.5">
                   Vitórias
                 </span>
               </div>
               <div className="px-1">
-                <span className="block font-mono text-lg font-extrabold tabular-nums text-[#F5B700]">
+                <span className="block font-mono text-base font-extrabold tabular-nums text-[#F5B700] leading-none">
                   {drawsCount}
                 </span>
-                <span className="block text-[11px] font-medium text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-[#94A3B8] mt-0.5">
                   Empates
                 </span>
               </div>
               <div className="px-1">
-                <span className="block font-mono text-lg font-extrabold tabular-nums text-[#EF4444]">
+                <span className="block font-mono text-base font-extrabold tabular-nums text-[#EF4444] leading-none">
                   {lossesCount}
                 </span>
-                <span className="block text-[11px] font-medium text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-[#94A3B8] mt-0.5">
                   Derrotas
                 </span>
               </div>
               <div className="px-1">
-                <span className="block font-mono text-lg font-extrabold tabular-nums text-[#F8FAFC]">
+                <span className="block font-mono text-base font-extrabold tabular-nums text-[#F8FAFC] leading-none">
                   {matchesCount}
                 </span>
-                <span className="block text-[11px] font-medium text-[#94A3B8]">
+                <span className="block text-[11px] font-medium text-[#94A3B8] mt-0.5">
                   Jogos
                 </span>
               </div>
             </div>
 
             {team.bio && (
-              <p className="text-xs text-[#CBD5E1] text-center line-clamp-3 leading-relaxed">
+              <p className="text-xs text-[#CBD5E1] text-center line-clamp-2 leading-relaxed">
                 {team.bio}
               </p>
             )}
 
             {hasSocials && (
-              <div>
-                <SocialLinksRow
-                  instagram={team.instagram}
-                  facebook={team.facebook}
-                  twitter={team.twitter}
-                  compact
-                  centered
-                />
-              </div>
+              <SocialLinksRow
+                instagram={team.instagram}
+                facebook={team.facebook}
+                twitter={team.twitter}
+                compact
+                centered
+              />
             )}
 
             {isTeamOwner && (
               <button
                 type="button"
                 onClick={onEditTeam}
-                className="w-full min-h-[44px] px-4 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#F5B700]/60 text-xs font-bold text-[#F8FAFC] inline-flex items-center justify-center gap-2 transition-colors"
+                className="w-full min-h-[42px] px-4 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#F5B700]/60 text-xs font-bold text-[#F8FAFC] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5 text-[#F5B700]" />
-                Editar Time
+                Editar time
               </button>
             )}
           </div>
         </div>
 
         {/* Desktop Companion Panel */}
-        <div className="hidden md:flex md:col-span-7 flex-col justify-between gap-4">
-          <div className="space-y-3.5">
+        <div className="hidden md:flex md:col-span-7 flex-col justify-between gap-3.5">
+          <div className="space-y-3">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-bold tracking-[0.2em] uppercase text-[#F5B700]">
-                  AURA PRO · Perfil do Time
-                </p>
-                <h2 className="font-display text-3xl font-extrabold tracking-wide text-[#F8FAFC] truncate mt-0.5">
+                <p className="text-xs font-semibold text-[#F5B700]">Perfil do clube</p>
+                <h2 className="font-display text-3xl font-extrabold tracking-wide text-[#F8FAFC] truncate leading-tight mt-0.5">
                   {team.name}
                 </h2>
                 <p className="text-xs text-[#94A3B8] mt-0.5 flex items-center gap-1.5">
@@ -260,17 +378,17 @@ export function TeamFifaCard({
             </div>
 
             {team.bio && (
-              <p className="text-sm text-[#CBD5E1] leading-relaxed">{team.bio}</p>
+              <p className="text-sm text-[#CBD5E1] leading-relaxed line-clamp-2">{team.bio}</p>
             )}
 
             {team.validationStatus === 'rejected' && team.validationNote && (
-              <div className="rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/35 px-3.5 py-2.5 text-xs text-[#EF4444]">
+              <div className="rounded-xl bg-[#EF4444]/10 border border-[#EF4444]/35 px-3 py-2 text-xs text-[#EF4444]">
                 Parecer da organização: {team.validationNote}
               </div>
             )}
 
-            {/* Hairline architectural stat strip (zero nested boxes) */}
-            <div className="grid grid-cols-4 divide-x divide-[#232B3A] border-y border-[#232B3A] py-3 text-center">
+            {/* Hairline architectural stat strip */}
+            <div className="grid grid-cols-4 divide-x divide-[#232B3A] border-y border-[#232B3A] py-2.5 text-center">
               <div className="px-2">
                 <span className="block font-mono text-2xl font-extrabold tabular-nums text-[#10B981] leading-none">
                   {winsCount}
@@ -305,7 +423,7 @@ export function TeamFifaCard({
               </div>
             </div>
 
-            <div className="space-y-2 pt-0.5">
+            <div className="space-y-1.5">
               <div className="flex items-start justify-between gap-3 text-xs">
                 <span className="text-[#94A3B8] flex items-center gap-1.5 shrink-0 pt-0.5">
                   <CalendarClock className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
@@ -317,7 +435,7 @@ export function TeamFifaCard({
               </div>
 
               {team.homeVenue && (
-                <div className="flex items-center justify-between gap-2 text-xs pt-2 border-t border-[#232B3A]/60">
+                <div className="flex items-center justify-between gap-2 text-xs pt-1.5 border-t border-[#232B3A]/60">
                   <span className="text-[#94A3B8]">Mando / Arena</span>
                   <span className="font-medium text-[#F8FAFC] text-right truncate max-w-[65%]">
                     {team.homeVenue}
@@ -327,17 +445,15 @@ export function TeamFifaCard({
             </div>
 
             {hasSocials && (
-              <div>
-                <SocialLinksRow
-                  instagram={team.instagram}
-                  facebook={team.facebook}
-                  twitter={team.twitter}
-                />
-              </div>
+              <SocialLinksRow
+                instagram={team.instagram}
+                facebook={team.facebook}
+                twitter={team.twitter}
+              />
             )}
           </div>
 
-          <div className="pt-3 border-t border-[#232B3A] flex items-center justify-between gap-3">
+          <div className="pt-2.5 border-t border-[#232B3A] flex items-center justify-between gap-3">
             <span className="text-xs text-[#94A3B8] truncate">
               Responsável: <strong className="text-[#F8FAFC]">@{username}</strong>
             </span>
@@ -345,10 +461,10 @@ export function TeamFifaCard({
               <button
                 type="button"
                 onClick={onEditTeam}
-                className="min-h-[42px] px-4 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#F5B700]/60 text-xs font-bold text-[#F8FAFC] inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[38px] px-4 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#F5B700]/60 text-xs font-bold text-[#F8FAFC] inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5 text-[#F5B700]" />
-                Editar Time
+                Editar time
               </button>
             )}
           </div>

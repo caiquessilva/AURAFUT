@@ -128,7 +128,7 @@ export function MatchesAgendaView({
       : myChampionships.find((c) => c.id === selectedChampFilter) || null;
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
+    <div className="space-y-3.5 sm:space-y-4 max-w-4xl mx-auto">
       <div>
         <button
           type="button"
@@ -141,7 +141,7 @@ export function MatchesAgendaView({
       </div>
 
       {/* Header + Próximos / Resultados Toggle */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1 min-w-0">
           <h1 className="font-display text-[28px] sm:text-4xl font-extrabold tracking-wide leading-tight text-[#F8FAFC] text-balance">
             Agenda de Jogos

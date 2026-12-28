@@ -128,7 +128,7 @@ export function SponsorsView({ appName = 'AURA FUT', onBack }: SponsorsViewProps
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto overflow-x-clip space-y-5 sm:space-y-7 pb-3">
+    <div className="w-full max-w-4xl mx-auto overflow-x-clip space-y-4 sm:space-y-5 pb-2">
       {/* Compact Top Bar */}
       <div className="flex items-center justify-between gap-2">
         <button
@@ -141,7 +141,7 @@ export function SponsorsView({ appName = 'AURA FUT', onBack }: SponsorsViewProps
         </button>
 
         <span className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#F5B700] truncate">
-          Parcerias · {appName}
+          Parcerias
         </span>
       </div>
 
@@ -164,7 +164,7 @@ export function SponsorsView({ appName = 'AURA FUT', onBack }: SponsorsViewProps
         <div aria-hidden="true" className="solo-mist-layer absolute inset-0 pointer-events-none" />
         <div aria-hidden="true" className="solo-speed-beam" />
 
-        <div className="relative z-10 px-4 py-6 sm:px-7 sm:py-8 lg:px-10 lg:py-10 max-w-2xl space-y-3.5 sm:space-y-4">
+        <div className="relative z-10 px-4 py-5 sm:px-7 sm:py-7 lg:px-9 lg:py-8 max-w-2xl space-y-3">
           <div className="inline-flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FDE68A]">
             <span className="w-5 h-[2px] bg-[#F5B700] shrink-0" aria-hidden="true" />
             <span>Seja um patrocinador</span>

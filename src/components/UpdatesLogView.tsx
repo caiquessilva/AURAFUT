@@ -7,7 +7,7 @@ interface UpdatesLogViewProps {
 
 export function UpdatesLogView({ onBack }: UpdatesLogViewProps) {
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-4 max-w-4xl mx-auto">
       <div>
         <button
           type="button"
@@ -19,7 +19,7 @@ export function UpdatesLogView({ onBack }: UpdatesLogViewProps) {
         </button>
       </div>
 
-      <header className="space-y-2 pb-5 border-b border-[#232B3A]">
+      <header className="space-y-1.5 pb-4 border-b border-[#232B3A]">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#94A3B8]">
           <span className="font-semibold text-[#F5B700]">Novidades do app</span>
           <span aria-hidden="true">·</span>
@@ -37,7 +37,7 @@ export function UpdatesLogView({ onBack }: UpdatesLogViewProps) {
 
       <section
         aria-label="Atualizações do aplicativo"
-        className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] px-4 sm:px-7 py-5 sm:py-7"
+        className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] px-4 sm:px-6 py-4 sm:py-5"
       >
         <ol className="relative space-y-0">
           {APP_UPDATES_LOG.map((entry, idx) => {
@@ -48,8 +48,8 @@ export function UpdatesLogView({ onBack }: UpdatesLogViewProps) {
             return (
               <li
                 key={entry.id}
-                className={`relative grid grid-cols-[20px_1fr] sm:grid-cols-[24px_1fr] gap-3.5 sm:gap-5 ${
-                  isLast ? '' : 'pb-6'
+                className={`relative grid grid-cols-[20px_1fr] sm:grid-cols-[24px_1fr] gap-3 sm:gap-4 ${
+                  isLast ? '' : 'pb-4'
                 }`}
               >
                 {/* Vertical timeline rail & rotated diamond marker */}
@@ -71,7 +71,7 @@ export function UpdatesLogView({ onBack }: UpdatesLogViewProps) {
                 </div>
 
                 {/* Editorial entry content */}
-                <article className={`min-w-0 space-y-1.5 ${isLast ? '' : 'pb-6 border-b border-[#232B3A]/70'}`}>
+                <article className={`min-w-0 space-y-1 ${isLast ? '' : 'pb-4 border-b border-[#232B3A]/70'}`}>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                     <span className="font-mono tabular-nums text-[#94A3B8]">
                       {numLabel}

@@ -68,7 +68,7 @@ export function AuraTeamsView({
   }, [myTeam?.id, registeredTeams, searchTerm]);
 
   return (
-    <div className="space-y-4 max-w-4xl mx-auto">
+    <div className="space-y-3.5 max-w-4xl mx-auto">
       {onBack && (
         <div>
           <button
@@ -84,7 +84,7 @@ export function AuraTeamsView({
 
       <header className="space-y-1 pb-3 border-b border-[#232B3A]">
         <p className="text-xs font-semibold tracking-[0.14em] uppercase text-[#F5B700]">
-          AURA · Organizador
+          Organizador
         </p>
         <h1 className="font-display text-[28px] sm:text-4xl font-extrabold tracking-wide leading-tight text-[#F8FAFC] tabular-nums">
           Times cadastrados ({registeredTeams.length})
@@ -94,7 +94,7 @@ export function AuraTeamsView({
         </p>
       </header>
 
-      <section className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-5 space-y-3.5">
+      <section className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 space-y-3">
         <div className="relative w-full sm:w-72">
           <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -167,7 +167,7 @@ export function AuraTeamsView({
                   <div className="flex items-center justify-end pt-2 border-t border-[#232B3A]/70">
                     <span className="text-xs font-semibold text-[#94A3B8] inline-flex items-center gap-1.5">
                       <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
-                      {isCurrent ? 'Seu time' : 'AURA PRO'}
+                      {isCurrent ? 'Seu time' : 'Clube'}
                     </span>
                   </div>
                 </div>

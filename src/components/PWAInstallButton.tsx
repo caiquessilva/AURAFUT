@@ -12,7 +12,7 @@ export const PWAInstallButton: React.FC = () => {
 
   if (isInstallable) {
     return (
-      <section className="rounded-2xl bg-[#151B26] border border-[#F5B700]/40 p-4 flex items-center justify-between gap-3">
+      <section className="rounded-2xl bg-[#151B26] border border-[#F5B700]/40 p-3.5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-[#0B0E14] border border-[#F5B700]/35 flex items-center justify-center shrink-0">
             <Smartphone className="w-5 h-5 text-[#F5B700]" />
@@ -41,7 +41,7 @@ export const PWAInstallButton: React.FC = () => {
   if (isIOS) {
     return (
       <>
-        <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 flex items-center justify-between gap-3">
+        <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-[#0B0E14] border border-[#F5B700]/35 flex items-center justify-center shrink-0">
               <Smartphone className="w-5 h-5 text-[#F5B700]" />
@@ -83,7 +83,7 @@ export const PWAInstallButton: React.FC = () => {
                     iPhone / iPad
                   </p>
                   <h3 className="font-display text-2xl font-extrabold text-[#F8FAFC] leading-tight">
-                    Instalar AURA FUT
+                    Instalar o app
                   </h3>
                 </div>
                 <button

@@ -563,8 +563,8 @@ export function AuthView({
         </div>
       </header>
 
-      {/* Standard Main Content Container (matches max-w-6xl shell of all other pages) */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-page-safe pt-4 sm:pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))] space-y-5 sm:space-y-6">
+      {/* Standard Main Content Container (compact across Android, iPhone & Web) */}
+      <main className="flex-1 w-full max-w-6xl mx-auto px-page-safe pt-3 sm:pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] space-y-3.5 sm:space-y-5">
         {showSponsors ? (
           <SponsorsView
             appName={appConfig.appName}
@@ -575,9 +575,9 @@ export function AuthView({
           />
         ) : (
         <>
-        <div className="aura-page-enter grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
+        <div className="aura-page-enter grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-stretch">
           {/* Left Anime Key-Visual Arena Card (strictly official black, gold & emerald palette) */}
-          <section className="relative lg:col-span-6 min-h-[268px] sm:min-h-[320px] lg:min-h-[600px] rounded-2xl overflow-hidden bg-black border border-[#F5B700]/35 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] flex flex-col justify-between p-5 sm:p-8 lg:p-10">
+          <section className="relative lg:col-span-6 min-h-[228px] sm:min-h-[270px] lg:min-h-[520px] rounded-2xl overflow-hidden bg-black border border-[#F5B700]/35 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] flex flex-col justify-between p-4 sm:p-6 lg:p-8">
             {/* Anime-styled obsidian & blazing gold stadium artwork */}
             {!heroImgFailed && (
               <img
@@ -632,14 +632,14 @@ export function AuthView({
             </div>
 
             {/* Quiet Top Kicker inside poster */}
-            <div className="relative z-10 flex items-center gap-2 text-xs font-semibold tracking-[0.14em] uppercase text-[#FDE68A]">
+            <div className="relative z-10 flex items-center gap-2 text-[11px] font-semibold tracking-[0.14em] uppercase text-[#FDE68A]">
               <span>Arena Oficial</span>
               <span aria-hidden="true">·</span>
-              <span className="text-[#F5B700]">AURA PRO</span>
+              <span className="text-[#F5B700]">Futebol de raiz</span>
             </div>
 
             {/* Center Focal Anchor: Official Brand Crest with Golden Aura Halo */}
-            <div className="relative z-10 my-5 lg:my-0 flex flex-col items-start gap-4 sm:gap-6 max-w-lg">
+            <div className="relative z-10 my-3.5 lg:my-0 flex flex-col items-start gap-3 sm:gap-5 max-w-lg">
               {!logoImgFailed && (
                 <div className="solo-crest-aura isolate">
                   <div className="w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32 rounded-2xl overflow-hidden bg-black/95 border border-[#F5B700]/75 shadow-[0_18px_48px_rgba(0,0,0,0.92)] ring-1 ring-[#FDE68A]/45">
@@ -678,14 +678,14 @@ export function AuthView({
             </div>
           </section>
 
-          {/* Right Form Panel (System Window card using exact official surface & border tokens) */}
-          <section className="relative lg:col-span-6 flex flex-col justify-center solo-system-frame rounded-2xl bg-[#151B26] p-5 sm:p-8 lg:p-10">
+          {/* Right Form Panel */}
+          <section className="relative lg:col-span-6 flex flex-col justify-center solo-system-frame rounded-2xl bg-[#151B26] p-4 sm:p-6 lg:p-8">
             <span aria-hidden="true" className="solo-corner top-0 left-0 border-t-2 border-l-2 rounded-tl-2xl" />
             <span aria-hidden="true" className="solo-corner top-0 right-0 border-t-2 border-r-2 rounded-tr-2xl" />
             <span aria-hidden="true" className="solo-corner bottom-0 left-0 border-b-2 border-l-2 rounded-bl-2xl" />
             <span aria-hidden="true" className="solo-corner bottom-0 right-0 border-b-2 border-r-2 rounded-br-2xl" />
 
-            <div className="w-full max-w-md mx-auto space-y-5">
+            <div className="w-full max-w-md mx-auto space-y-3.5 sm:space-y-4">
               <div className="space-y-1.5">
                 <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-wide text-[#F8FAFC] text-balance leading-tight">
                   {mode === 'register' ? 'Crie sua conta' : 'Bem-vindo de volta'}

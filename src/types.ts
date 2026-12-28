@@ -312,7 +312,7 @@ export interface AppGlobalConfig {
 
 export const DEFAULT_APP_CONFIG: AppGlobalConfig = {
   appName: 'AURA FUT',
-  heroEyebrow: 'AURA FUT · Gestão de Campeonatos',
+  heroEyebrow: 'Gestão de Campeonatos',
   heroHeadline: 'Seu time em campo, seus campeonatos em ordem.',
   heroSubtitle:
     'Cadastre seu clube, defina dias e horários disponíveis e receba avisos automáticos de rodadas e resultados por e-mail.',
@@ -371,5 +371,5 @@ export const DEFAULT_CREST_BUILDER: CrestBuilderConfig = {
   secondaryColor: '#0B0E14',
   accentColor: '#F5B700',
   icon: 'ball',
-  initials: 'AURA',
+  initials: 'CLB',
 };
