@@ -399,14 +399,14 @@ function ArenaAppContent() {
         // Fetch teams & championships
         let teamsSnap;
         try {
-          teamsSnap = await getDocs(query(collection(db, 'teams'), limit(80)));
+          teamsSnap = await getDocs(query(collection(db, 'teams'), limit(200)));
         } catch (err) {
           handleFirestoreError(err, OperationType.LIST, 'teams');
         }
 
         let champsSnap;
         try {
-          champsSnap = await getDocs(query(collection(db, 'championships'), limit(40)));
+          champsSnap = await getDocs(query(collection(db, 'championships'), limit(60)));
         } catch (err) {
           handleFirestoreError(err, OperationType.LIST, 'championships');
         }
@@ -496,7 +496,7 @@ function ArenaAppContent() {
         const inspectedArrays = await Promise.all(
           Array.from(champsToInspect.values()).map(async (c) => {
             try {
-              const fetchLimit = enrolledChampIds.has(c.id) ? 500 : 40;
+              const fetchLimit = enrolledChampIds.has(c.id) ? 2200 : 40;
               const mSnap = await getDocs(
                 query(collection(db, `championships/${c.id}/matches`), limit(fetchLimit))
               );

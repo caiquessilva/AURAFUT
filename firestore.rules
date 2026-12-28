@@ -267,7 +267,7 @@ service cloud.firestore {
         && (data.teamIds.size() == 0 || (data.teamIds[0] is string && data.teamIds[0].size() >= 1 && data.teamIds[0].size() <= 128))
         && data.preferredDays is list && data.preferredDays.size() >= 1 && data.preferredDays.size() <= 7
         && data.preferredDays[0] is string && data.preferredDays[0].size() >= 2 && data.preferredDays[0].size() <= 16
-        && (!('maxMatchesPerDay' in data.keys()) || (data.maxMatchesPerDay is int && data.maxMatchesPerDay >= 3 && data.maxMatchesPerDay <= 5))
+        && (!('maxMatchesPerDay' in data.keys()) || (data.maxMatchesPerDay is int && data.maxMatchesPerDay >= 3 && data.maxMatchesPerDay <= 12))
         && data.description is string && data.description.size() <= 300
         && data.status in ['open', 'ongoing', 'finished']
         && data.createdAt is timestamp
@@ -301,7 +301,7 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'code', 'championshipId', 'createdBy', 'status', 'createdAt', 'expiresAt',
-          'revokedAt', 'usedAt', 'usedByTeamId', 'usedByUid'
+          'maxUses', 'useCount', 'revokedAt', 'usedAt', 'usedByTeamId', 'usedByUid'
         ])
         && isValidId(data.code) && data.code == inviteCode
         && data.code.size() == 8 && data.code.matches('^[A-Z0-9]{8}$')
@@ -310,6 +310,9 @@ service cloud.firestore {
         && data.status in ['active', 'used', 'revoked']
         && data.createdAt is timestamp
         && data.expiresAt is timestamp
+        && (!('maxUses' in data.keys()) || (data.maxUses is int && data.maxUses >= 1 && data.maxUses <= 64))
+        && (!('useCount' in data.keys()) || (data.useCount is int && data.useCount >= 0 && data.useCount <= 64))
+        && (!('maxUses' in data.keys()) || !('useCount' in data.keys()) || data.useCount <= data.maxUses)
         && (!('revokedAt' in data.keys()) || data.revokedAt is timestamp)
         && (!('usedAt' in data.keys()) || data.usedAt is timestamp)
         && (!('usedByTeamId' in data.keys()) || isValidId(data.usedByTeamId))
@@ -344,7 +347,14 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/championships/$(champId)/inviteLinks/$(incomingData.lastInviteCode))
         && get(/databases/$(database)/documents/championships/$(champId)/inviteLinks/$(incomingData.lastInviteCode)).data.status == 'active'
         && request.time < get(/databases/$(database)/documents/championships/$(champId)/inviteLinks/$(incomingData.lastInviteCode)).data.expiresAt
-        && getAfter(/databases/$(database)/documents/championships/$(champId)/inviteLinks/$(incomingData.lastInviteCode)).data.status == 'used'
+        && (
+          getAfter(/databases/$(database)/documents/championships/$(champId)/inviteLinks/$(incomingData.lastInviteCode)).data.status == 'used' ||
+          (
+            ('maxUses' in get(/databases/$(database)/documents/championships/$(champId)/inviteLinks/$(incomingData.lastInviteCode)).data.keys())
+            && getAfter(/databases/$(database)/documents/championships/$(champId)/inviteLinks/$(incomingData.lastInviteCode)).data.useCount <= get(/databases/$(database)/documents/championships/$(champId)/inviteLinks/$(incomingData.lastInviteCode)).data.maxUses
+            && getAfter(/databases/$(database)/documents/championships/$(champId)/inviteLinks/$(incomingData.lastInviteCode)).data.useCount == get(/databases/$(database)/documents/championships/$(champId)/inviteLinks/$(incomingData.lastInviteCode)).data.useCount + 1
+          )
+        )
         && getAfter(/databases/$(database)/documents/championships/$(champId)/inviteLinks/$(incomingData.lastInviteCode)).data.usedByUid == request.auth.uid
         && getAfter(/databases/$(database)/documents/championships/$(champId)/inviteLinks/$(incomingData.lastInviteCode)).data.usedByTeamId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.teamId;
     }
@@ -435,26 +445,38 @@ service cloud.firestore {
     function isValidAuditLog(data) {
       return data.keys().hasAll([
           'action', 'championshipId', 'championshipName', 'actorUid', 'actorName',
-          'previousFormat', 'newFormat', 'deletedMatchesCount', 'reason',
-          'brasiliaTimestamp', 'createdAt'
+          'reason', 'brasiliaTimestamp', 'createdAt'
         ])
         && data.keys().hasOnly([
           'action', 'championshipId', 'championshipName', 'actorUid', 'actorName',
-          'previousFormat', 'newFormat', 'deletedMatchesCount', 'reason',
-          'brasiliaTimestamp', 'createdAt'
+          'previousFormat', 'newFormat', 'deletedMatchesCount',
+          'matchId', 'previousScore', 'newScore', 'woAbsentTeamId',
+          'reason', 'brasiliaTimestamp', 'createdAt'
         ])
-        && data.action == 'reset_championship_schedule'
         && isValidId(data.championshipId)
         && data.championshipName is string && data.championshipName.size() >= 2 && data.championshipName.size() <= 80
         && isValidId(data.actorUid)
         && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 80
-        && data.previousFormat in ['league', 'knockout']
-        && data.newFormat in ['league', 'knockout']
-        && data.deletedMatchesCount is int && data.deletedMatchesCount >= 0 && data.deletedMatchesCount <= 1000
         && data.reason is string && data.reason.size() <= 200
         && data.brasiliaTimestamp is string && data.brasiliaTimestamp.size() >= 4 && data.brasiliaTimestamp.size() <= 40
         && data.createdAt is timestamp
-        && data.createdAt == request.time;
+        && data.createdAt == request.time
+        && (
+          (
+            data.action == 'reset_championship_schedule'
+            && data.keys().hasAll(['previousFormat', 'newFormat', 'deletedMatchesCount'])
+            && data.previousFormat in ['league', 'knockout']
+            && data.newFormat in ['league', 'knockout']
+            && data.deletedMatchesCount is int && data.deletedMatchesCount >= 0 && data.deletedMatchesCount <= 1000
+          ) || (
+            data.action == 'update_match_score'
+            && data.keys().hasAll(['matchId', 'previousScore', 'newScore'])
+            && isValidId(data.matchId)
+            && data.previousScore is string && data.previousScore.size() >= 1 && data.previousScore.size() <= 80
+            && data.newScore is string && data.newScore.size() >= 1 && data.newScore.size() <= 80
+            && (!('woAbsentTeamId' in data.keys()) || (data.woAbsentTeamId is string && data.woAbsentTeamId.size() <= 128 && (data.woAbsentTeamId == '' || isValidId(data.woAbsentTeamId))))
+          )
+        );
     }
 
     function isChampCreator(champId) {
@@ -1028,14 +1050,26 @@ service cloud.firestore {
               && incoming().expiresAt == existing().expiresAt
               && existing().status == 'active'
               && request.time < existing().expiresAt
-              && incoming().status == 'used'
               && incoming().usedByUid == request.auth.uid
               && incoming().usedAt == request.time
-              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'usedAt', 'usedByTeamId', 'usedByUid'])
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'useCount', 'usedAt', 'usedByTeamId', 'usedByUid'])
               && exists(/databases/$(database)/documents/users/$(request.auth.uid))
               && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.teamId == incoming().usedByTeamId
               && incoming().usedByTeamId != ''
               && getAfter(/databases/$(database)/documents/championships/$(champId)).data.teamIds.hasAll([incoming().usedByTeamId])
+              && (
+                (
+                  !('maxUses' in existing().keys())
+                  && incoming().status == 'used'
+                  && !('useCount' in incoming().keys())
+                ) || (
+                  ('maxUses' in existing().keys())
+                  && ('useCount' in existing().keys())
+                  && incoming().useCount == existing().useCount + 1
+                  && incoming().useCount <= existing().maxUses
+                  && incoming().status == (incoming().useCount >= existing().maxUses ? 'used' : 'active')
+                )
+              )
             )
           );
 

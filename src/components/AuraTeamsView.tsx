@@ -1,25 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Search, ShieldCheck } from 'lucide-react';
-import { getMatchOutcome } from '../lib/schedule';
+import { computeTeamRecord, isDemoRecordId } from '../lib/schedule';
 import { MatchItem, MODALITY_LABELS, Team } from '../types';
 import { CrestAvatar } from './CrestAvatar';
 import { SocialLinksRow } from './SocialLinksRow';
-
-function computeTeamRecord(teamId: string, leagueMatches: MatchItem[]) {
-  let wins = 0;
-  let losses = 0;
-  let played = 0;
-  for (const m of leagueMatches) {
-    if (m.status !== 'finished') continue;
-    if (m.homeTeamId !== teamId && m.awayTeamId !== teamId) continue;
-    played += 1;
-    const isHome = m.homeTeamId === teamId;
-    const outcome = getMatchOutcome(m);
-    if (isHome ? outcome.homeWon : outcome.awayWon) wins += 1;
-    else if (isHome ? outcome.awayWon : outcome.homeWon) losses += 1;
-  }
-  return { wins, losses, played };
-}
 
 interface AuraTeamsViewProps {
   myTeam: Team | null;
@@ -37,17 +21,23 @@ export function AuraTeamsView({
   const [searchTerm, setSearchTerm] = useState('');
 
   const registeredTeams = useMemo(
-    () => Object.values(teamsMap).filter((t) => !t.id.startsWith('demo_')),
+    () => Object.values(teamsMap).filter((t) => !isDemoRecordId(t.id)),
     [teamsMap]
   );
 
   const recordsByTeamId = useMemo(() => {
-    const rec: Record<string, { wins: number; losses: number; played: number }> = {};
+    const rec: Record<string, { wins: number; draws: number; losses: number; played: number }> = {};
     for (const t of registeredTeams) {
-      rec[t.id] = computeTeamRecord(t.id, leagueMatches);
+      const summary = computeTeamRecord(t.id, leagueMatches, teamsMap);
+      rec[t.id] = {
+        wins: summary.wins,
+        draws: summary.draws,
+        losses: summary.losses,
+        played: summary.played,
+      };
     }
     return rec;
-  }, [leagueMatches, registeredTeams]);
+  }, [leagueMatches, registeredTeams, teamsMap]);
 
   const filteredTeams = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -116,7 +106,7 @@ export function AuraTeamsView({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {filteredTeams.map((t) => {
               const isCurrent = myTeam?.id === t.id;
-              const rec = recordsByTeamId[t.id] || { wins: 0, losses: 0, played: 0 };
+              const rec = recordsByTeamId[t.id] || { wins: 0, draws: 0, losses: 0, played: 0 };
 
               return (
                 <div
@@ -144,6 +134,8 @@ export function AuraTeamsView({
 
                     <div className="text-right shrink-0 font-mono text-[11px] tabular-nums">
                       <span className="text-[#10B981] font-bold">{rec.wins}V</span>
+                      <span className="text-[#94A3B8] mx-1">·</span>
+                      <span className="text-[#F5B700] font-bold">{rec.draws}E</span>
                       <span className="text-[#94A3B8] mx-1">·</span>
                       <span className="text-[#EF4444] font-bold">{rec.losses}D</span>
                     </div>

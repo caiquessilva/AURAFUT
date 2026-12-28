@@ -253,6 +253,8 @@ export function ChampionshipsView({
   // Pre-start schedule configuration (Brasília calendar & max matches per day)
   const [scheduleDays, setScheduleDays] = useState<string[]>(['sab', 'dom']);
   const [scheduleMaxPerDay, setScheduleMaxPerDay] = useState<number>(3);
+  const [leagueRoundFilter, setLeagueRoundFilter] = useState<'all' | number>('all');
+  const [leagueMatchVisibleLimit, setLeagueMatchVisibleLimit] = useState<number>(36);
 
   const placesLib = useMapsLibrary('places');
 
@@ -373,6 +375,19 @@ export function ChampionshipsView({
     [championships, selectedChampId]
   );
 
+  const standingsMemo = useMemo(
+    () =>
+      selectedChamp
+        ? computeStandings(selectedChamp.teamIds, matches, teamsMap)
+        : [],
+    [selectedChamp, matches, teamsMap]
+  );
+
+  const leagueRounds = useMemo(
+    () => Array.from(new Set(matches.map((m) => m.round))).sort((a, b) => a - b),
+    [matches]
+  );
+
   const penaltyEval = useMemo(
     () => evaluatePenaltyShootout(penaltyHomeSeq, penaltyAwaySeq, penaltyFirstSide),
     [penaltyHomeSeq, penaltyAwaySeq, penaltyFirstSide]
@@ -384,7 +399,7 @@ export function ChampionshipsView({
       selectedChamp.preferredDays.length > 0 ? selectedChamp.preferredDays : ['sab', 'dom']
     );
     const savedMax = selectedChamp.maxMatchesPerDay || 3;
-    setScheduleMaxPerDay(Math.max(3, Math.min(5, savedMax)));
+    setScheduleMaxPerDay(Math.max(3, Math.min(12, savedMax)));
     setResetFormat(selectedChamp.format);
     setOpenObsMatchId(null);
     setObsDraft('');
@@ -586,7 +601,7 @@ export function ChampionshipsView({
       setLoadingMatches(true);
       const path = `championships/${selectedChampId}/matches`;
       try {
-        const q = query(collection(db, path), orderBy('round', 'asc'), limit(500));
+        const q = query(collection(db, path), orderBy('round', 'asc'), limit(2200));
         const snap = await getDocs(q);
         if (!active) return;
         const list: MatchItem[] = snap.docs
@@ -602,6 +617,13 @@ export function ChampionshipsView({
             return a.scheduledTime.localeCompare(b.scheduledTime);
           });
         setMatches(list);
+        setLeagueMatchVisibleLimit(36);
+        if (list.length > 60) {
+          const nextRound = list.find((m) => m.status === 'scheduled')?.round ?? list[0].round;
+          setLeagueRoundFilter(nextRound);
+        } else {
+          setLeagueRoundFilter('all');
+        }
       } catch (err) {
         handleFirestoreError(err, OperationType.LIST, path);
       } finally {
@@ -752,7 +774,7 @@ export function ChampionshipsView({
     setEditChampFormat(champ.format);
     setEditChampMaxTeams(champ.maxTeams);
     setEditChampDays(champ.preferredDays.length > 0 ? champ.preferredDays : ['sab', 'dom']);
-    setEditChampMaxPerDay(Math.max(3, Math.min(5, champ.maxMatchesPerDay || 3)));
+    setEditChampMaxPerDay(Math.max(3, Math.min(12, champ.maxMatchesPerDay || 3)));
     setEditChampDesc(champ.description || '');
     setEditChampError('');
     setShowEditChampModal(true);
@@ -808,7 +830,7 @@ export function ChampionshipsView({
         ...(selectedChamp.status === 'open' ? { format: editChampFormat } : {}),
         maxTeams: editChampMaxTeams,
         preferredDays: editChampDays,
-        maxMatchesPerDay: Math.max(3, Math.min(5, editChampMaxPerDay)),
+        maxMatchesPerDay: Math.max(3, Math.min(12, editChampMaxPerDay)),
         description: cleanDesc,
         updatedAt: serverTimestamp(),
       });
@@ -906,7 +928,7 @@ export function ChampionshipsView({
         maxTeams: champMaxTeams,
         teamIds: initialTeamIds,
         preferredDays: champDays,
-        maxMatchesPerDay: Math.max(3, Math.min(5, champMaxPerDay)),
+        maxMatchesPerDay: Math.max(3, Math.min(12, champMaxPerDay)),
         description: cleanDesc,
         status: 'open',
         createdAt: serverTimestamp(),
@@ -1080,7 +1102,12 @@ export function ChampionshipsView({
       onRequireTeamSetup();
       return;
     }
-    if (champ.teamIds.includes(myTeam.id) || champ.teamIds.length >= champ.maxTeams) {
+    if (champ.teamIds.includes(myTeam.id)) {
+      setInviteRedeemError('Seu time já está inscrito neste campeonato.');
+      return;
+    }
+    if (champ.teamIds.length >= champ.maxTeams) {
+      setInviteRedeemError('Este campeonato já atingiu o limite máximo de equipes.');
       return;
     }
 
@@ -1101,10 +1128,14 @@ export function ChampionshipsView({
           const linkData = linkSnap.data() as {
             status?: string;
             expiresAt?: { toMillis?: () => number; seconds?: number };
+            maxUses?: number;
+            useCount?: number;
           };
-          if (linkData.status === 'used') {
+          const hasMaxUses =
+            typeof linkData.maxUses === 'number' && typeof linkData.useCount === 'number';
+          if (linkData.status === 'used' || (hasMaxUses && linkData.useCount! >= linkData.maxUses!)) {
             setInviteRedeemError(
-              'Este código já foi utilizado por outro time e foi bloqueado. Solicite um novo código à organização.'
+              'Este código já atingiu o limite de usos e foi bloqueado. Solicite um novo código à organização.'
             );
             return;
           }
@@ -1125,8 +1156,11 @@ export function ChampionshipsView({
             return;
           }
           const batch = writeBatch(db);
+          const nextUseCount = hasMaxUses ? linkData.useCount! + 1 : undefined;
+          const nextLinkStatus = hasMaxUses && nextUseCount! < linkData.maxUses! ? 'active' : 'used';
           batch.update(linkRef, {
-            status: 'used',
+            status: nextLinkStatus,
+            ...(hasMaxUses ? { useCount: nextUseCount } : {}),
             usedAt: serverTimestamp(),
             usedByTeamId: myTeam.id,
             usedByUid: uid,
@@ -1572,7 +1606,7 @@ export function ChampionshipsView({
       onToast('Selecione ao menos um dia da semana antes de gerar a tabela.');
       return;
     }
-    const effectiveMaxPerDay = Math.max(3, Math.min(5, scheduleMaxPerDay || champ.maxMatchesPerDay || 3));
+    const effectiveMaxPerDay = Math.max(3, Math.min(12, scheduleMaxPerDay || champ.maxMatchesPerDay || 3));
     const effectiveChamp: Championship = {
       ...champ,
       preferredDays: effectiveDays,
@@ -1677,7 +1711,7 @@ export function ChampionshipsView({
 
       // Reload matches locally
       const snap = await getDocs(
-        query(collection(db, `championships/${champ.id}/matches`), orderBy('round', 'asc'), limit(500))
+        query(collection(db, `championships/${champ.id}/matches`), orderBy('round', 'asc'), limit(2200))
       );
       setMatches(
         snap.docs
@@ -2187,6 +2221,39 @@ export function ChampionshipsView({
         });
       }
 
+      const auditLogId = generateSafeId('audit');
+      const previousScoreLabel =
+        editingMatch.status === 'finished'
+          ? `${editingMatch.homeScore} x ${editingMatch.awayScore}${
+              editingMatch.woAbsentTeamId ? ' (W.O.)' : ''
+            }`
+          : 'Não finalizado';
+      const newScoreLabel = finalDecidedByPenalties
+        ? `${finalHome} (${finalHomePenalties}) x (${finalAwayPenalties}) ${finalAway} (Pên.)`
+        : `${finalHome} x ${finalAway}${finalWoAbsentId ? ' (W.O.)' : ''}`;
+      const actorName = sanitizeText(
+        auth.currentUser?.displayName || auth.currentUser?.email || myTeam?.name || 'Organizador',
+        80
+      );
+      batch.set(doc(db, 'auditLogs', auditLogId), {
+        action: 'update_match_score',
+        championshipId: selectedChamp.id,
+        championshipName: sanitizeText(selectedChamp.name, 80),
+        actorUid: uid,
+        actorName: actorName || 'Organizador',
+        matchId: editingMatch.id,
+        previousScore: previousScoreLabel.slice(0, 80),
+        newScore: newScoreLabel.slice(0, 80),
+        woAbsentTeamId: finalWoAbsentId,
+        reason: finalWoAbsentId
+          ? 'Registro oficial de W.O. pela organização'
+          : finalDecidedByPenalties
+          ? 'Placar oficial com decisão nos pênaltis'
+          : 'Registro oficial de placar pela organização',
+        brasiliaTimestamp: getBrasiliaNowLabel(),
+        createdAt: serverTimestamp(),
+      });
+
       await batch.commit();
 
       let updatedMatches = matches.map((m) =>
@@ -2275,7 +2342,7 @@ export function ChampionshipsView({
               query(
                 collection(db, `championships/${selectedChamp.id}/matches`),
                 orderBy('round', 'asc'),
-                limit(500)
+                limit(2200)
               )
             );
             updatedMatches = snap.docs.map((d) => ({
@@ -2515,7 +2582,7 @@ export function ChampionshipsView({
     const hasEditAccess = isAdmin;
     const isEnrolled = myTeam ? selectedChamp.teamIds.includes(myTeam.id) : false;
     const hasSpots = selectedChamp.teamIds.length < selectedChamp.maxTeams;
-    const standings = computeStandings(selectedChamp.teamIds, matches, teamsMap);
+    const standings = standingsMemo;
     const totalLeagueGamesEach = Math.max(1, selectedChamp.teamIds.length - 1);
     const leagueLeaderPoints = standings[0]?.points ?? 0;
     const eliminatedTeamIds = new Set<string>();
@@ -2552,6 +2619,22 @@ export function ChampionshipsView({
               className="min-h-[44px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
             >
               Página Inicial
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const refText = `AURA FUT · Campeonatos\nID Campeonato: ${selectedChamp.id}\nNome: ${selectedChamp.name}`;
+                try {
+                  await navigator.clipboard.writeText(refText);
+                  onToast(`ID copiado para suporte: ${selectedChamp.id}`);
+                } catch {
+                  onToast(`ID do campeonato: ${selectedChamp.id}`);
+                }
+              }}
+              title={`ID do campeonato: ${selectedChamp.id}`}
+              className="min-h-[38px] px-3 rounded-xl text-[11px] font-medium text-[#94A3B8] hover:text-[#F5B700] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Reportar erro · ID
             </button>
           </div>
 
@@ -3119,21 +3202,21 @@ export function ChampionshipsView({
 
                 <div>
                   <p className="text-xs font-medium text-[#94A3B8] mb-1.5">
-                    Quantos jogos podem ocorrer por dia (máx. 3 a 5)
+                    Quantos jogos podem ocorrer por dia (3 a 12 — ideal para 35+ times)
                   </p>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[3, 4, 5].map((n) => (
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
+                    {[3, 4, 5, 6, 8, 10, 12].map((n) => (
                       <button
                         key={n}
                         type="button"
                         onClick={() => setScheduleMaxPerDay(n)}
-                        className={`min-h-[40px] px-3 rounded-xl text-xs font-bold border transition-colors ${
+                        className={`min-h-[40px] px-2.5 rounded-xl text-xs font-bold border transition-colors ${
                           scheduleMaxPerDay === n
                             ? 'bg-[#F5B700] text-[#0B0E14] border-[#F5B700]'
                             : 'bg-[#0B0E14] text-[#94A3B8] border-[#232B3A] hover:text-[#F8FAFC]'
                         }`}
                       >
-                        {n} jogos/dia
+                        {n}/dia
                       </button>
                     ))}
                   </div>
@@ -3232,7 +3315,7 @@ export function ChampionshipsView({
 
                 {availableClubs.length > 0 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                    {availableClubs.slice(0, 12).map((club) => (
+                    {availableClubs.slice(0, 48).map((club) => (
                       <div
                         key={club.id}
                         className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-3 flex items-center justify-between gap-2.5"
@@ -3309,7 +3392,7 @@ export function ChampionshipsView({
 
               {availableClubs.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {availableClubs.slice(0, 12).map((club) => (
+                  {availableClubs.slice(0, 48).map((club) => (
                     <div
                       key={club.id}
                       className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-3 flex items-center justify-between gap-2.5"
@@ -3487,9 +3570,80 @@ export function ChampionshipsView({
                     ? 'Aguarde pelo menos 2 times inscritos e toque em "Gerar Tabela e Iniciar" para criar os confrontos de Liga automaticamente.'
                     : 'A tabela de confrontos será gerada pelo organizador assim que os times fecharem inscrição.'}
                 </p>
-              ) : (
-                <div className="space-y-2.5">
-                  {matches.map((m) => {
+              ) : (() => {
+                const filteredLeagueMatches =
+                  leagueRoundFilter === 'all'
+                    ? matches
+                    : matches.filter((m) => m.round === leagueRoundFilter);
+                const visibleLeagueMatches =
+                  leagueRoundFilter === 'all'
+                    ? filteredLeagueMatches.slice(0, leagueMatchVisibleLimit)
+                    : filteredLeagueMatches;
+                const activeRoundIdx =
+                  typeof leagueRoundFilter === 'number'
+                    ? leagueRounds.indexOf(leagueRoundFilter)
+                    : -1;
+                const hasMoreMatches =
+                  leagueRoundFilter === 'all' &&
+                  filteredLeagueMatches.length > visibleLeagueMatches.length;
+
+                return (
+                <div className="space-y-3">
+                  {leagueRounds.length > 1 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0B0E14] border border-[#232B3A] p-2.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <button
+                          type="button"
+                          disabled={leagueRoundFilter === 'all' || activeRoundIdx <= 0}
+                          onClick={() => {
+                            if (activeRoundIdx > 0) {
+                              setLeagueRoundFilter(leagueRounds[activeRoundIdx - 1]);
+                            }
+                          }}
+                          className="min-h-[36px] px-2.5 rounded-lg bg-[#151B26] border border-[#232B3A] text-xs font-bold text-[#F8FAFC] disabled:opacity-40 hover:border-[#F5B700]/50"
+                        >
+                          ←
+                        </button>
+                        <select
+                          value={leagueRoundFilter === 'all' ? 'all' : String(leagueRoundFilter)}
+                          onChange={(e) => {
+                            const v = e.target.value;
+                            setLeagueRoundFilter(v === 'all' ? 'all' : Number(v));
+                            setLeagueMatchVisibleLimit(36);
+                          }}
+                          className="min-h-[36px] px-2.5 rounded-lg bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#F8FAFC] focus:outline-none focus:border-[#F5B700]"
+                        >
+                          {leagueRounds.map((r) => (
+                            <option key={r} value={String(r)}>
+                              Rodada {r} ({matches.filter((m) => m.round === r).length} jogos)
+                            </option>
+                          ))}
+                          <option value="all">Todas as rodadas ({matches.length} jogos)</option>
+                        </select>
+                        <button
+                          type="button"
+                          disabled={
+                            leagueRoundFilter === 'all' ||
+                            activeRoundIdx === -1 ||
+                            activeRoundIdx >= leagueRounds.length - 1
+                          }
+                          onClick={() => {
+                            if (activeRoundIdx >= 0 && activeRoundIdx < leagueRounds.length - 1) {
+                              setLeagueRoundFilter(leagueRounds[activeRoundIdx + 1]);
+                            }
+                          }}
+                          className="min-h-[36px] px-2.5 rounded-lg bg-[#151B26] border border-[#232B3A] text-xs font-bold text-[#F8FAFC] disabled:opacity-40 hover:border-[#F5B700]/50"
+                        >
+                          →
+                        </button>
+                      </div>
+                      <span className="text-[11px] font-mono text-[#94A3B8] px-1">
+                        Exibindo {visibleLeagueMatches.length} de {filteredLeagueMatches.length} jogos
+                      </span>
+                    </div>
+                  )}
+                  <div className="space-y-2.5">
+                  {visibleLeagueMatches.map((m) => {
                     const isObsOpen = openObsMatchId === m.id;
                     const hasObs = Boolean(m.observation && m.observation.trim().length > 0);
                     return (
@@ -3634,8 +3788,21 @@ export function ChampionshipsView({
                       </div>
                     );
                   })}
+                  </div>
+                  {hasMoreMatches && (
+                    <div className="flex justify-center pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setLeagueMatchVisibleLimit((prev) => prev + 36)}
+                        className="min-h-[40px] px-4 rounded-xl bg-[#0B0E14] border border-[#F5B700]/45 text-xs font-bold text-[#F5B700] hover:bg-[#F5B700]/10 transition-colors"
+                      >
+                        Mostrar mais (+{Math.min(36, filteredLeagueMatches.length - visibleLeagueMatches.length)} jogos)
+                      </button>
+                    </div>
+                  )}
                 </div>
-              )}
+                );
+              })()}
             </section>
           </>
         ) : (
@@ -4044,8 +4211,13 @@ export function ChampionshipsView({
                 className="w-full max-w-lg max-h-[90dvh] overflow-y-auto scroll-touch rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 pb-sheet-safe space-y-5"
               >
                 <div className="w-10 h-1.5 bg-[#232B3A] rounded-full mx-auto sm:hidden" />
-                <div className="flex items-center justify-between">
-                  <h3 className="font-display text-2xl font-bold text-[#F8FAFC]">Placar Oficial</h3>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="font-display text-2xl font-bold text-[#F8FAFC] leading-tight">Placar Oficial</h3>
+                    <p className="font-mono text-[11px] text-[#94A3B8] truncate tabular-nums">
+                      ID da partida: {editingMatch.id}
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => {
@@ -4978,7 +5150,7 @@ export function ChampionshipsView({
                     onChange={(e) => setEditChampMaxTeams(parseInt(e.target.value, 10))}
                     className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-sm text-[#F8FAFC] focus:outline-none focus:border-[#F5B700]"
                   >
-                    {[4, 6, 8, 12, 16, 20, 24, 32, 48, 64]
+                    {[4, 6, 8, 12, 16, 20, 24, 32, 35, 36, 40, 48, 64]
                       .filter((n) => n >= selectedChamp.teamIds.length)
                       .map((n) => (
                         <option key={n} value={n}>
@@ -5097,10 +5269,10 @@ export function ChampionshipsView({
 
               <div>
                 <label className="block text-xs font-medium text-[#94A3B8] mb-1.5">
-                  Limite de jogos por dia (3 a 5 jogos)
+                  Limite de jogos por dia (3 a 12 jogos)
                 </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {[3, 4, 5].map((n) => (
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
+                  {[3, 4, 5, 6, 8, 10, 12].map((n) => (
                     <button
                       key={n}
                       type="button"
@@ -5111,7 +5283,7 @@ export function ChampionshipsView({
                           : 'bg-[#0B0E14] text-[#94A3B8] border-[#232B3A]'
                       }`}
                     >
-                      {n} jogos/dia
+                      {n}/dia
                     </button>
                   ))}
                 </div>
@@ -5800,7 +5972,7 @@ export function ChampionshipsView({
                   onChange={(e) => setChampMaxTeams(parseInt(e.target.value, 10))}
                   className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-sm text-[#F8FAFC] focus:outline-none focus:border-[#F5B700]"
                 >
-                  {[4, 6, 8, 12, 16, 20, 24, 32, 48, 64].map((n) => (
+                  {[4, 6, 8, 12, 16, 20, 24, 32, 35, 36, 40, 48, 64].map((n) => (
                     <option key={n} value={n}>
                       {n} times
                     </option>
@@ -5995,10 +6167,10 @@ export function ChampionshipsView({
 
             <div>
               <label className="block text-xs font-medium text-[#94A3B8] mb-1.5">
-                Limite de jogos por dia selecionado (3 a 5 jogos)
+                Limite de jogos por dia selecionado (3 a 12 jogos)
               </label>
-              <div className="grid grid-cols-3 gap-2">
-                {[3, 4, 5].map((n) => (
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2">
+                {[3, 4, 5, 6, 8, 10, 12].map((n) => (
                   <button
                     key={n}
                     type="button"
@@ -6009,7 +6181,7 @@ export function ChampionshipsView({
                         : 'bg-[#0B0E14] text-[#94A3B8] border-[#232B3A]'
                     }`}
                   >
-                    {n} jogos/dia
+                    {n}/dia
                   </button>
                 ))}
               </div>

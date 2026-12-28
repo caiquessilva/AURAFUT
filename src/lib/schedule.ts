@@ -87,22 +87,33 @@ function buildModalityKickoffPool(
   maxPerDay: number,
   modality: Modality
 ): KickoffOption[] {
-  const clamped = Math.max(3, Math.min(5, maxPerDay));
+  const clamped = Math.max(3, Math.min(12, maxPerDay));
   const rule = MODALITY_RULES[modality] || MODALITY_RULES.society;
   const isWeekend = dayKey === 'sab' || dayKey === 'dom';
   const step = rule.totalSlotMinutes;
 
-  // Weekends start comfortably in the morning; weekdays start after work hours
+  // Weekends run 08:30–21:30; weekdays run 18:00–22:30.
+  // When more games/day are configured than fit on a single court, wrap cleanly across parallel fields.
   const startMinutes = isWeekend ? 8 * 60 + 30 : 18 * 60;
+  const endMinutesLimit = isWeekend ? 21 * 60 + 30 : 22 * 60 + 30;
+  const maxSingleCourtSlots = Math.max(
+    1,
+    Math.floor((endMinutesLimit - startMinutes) / step) + 1
+  );
   const pool: KickoffOption[] = [];
 
   for (let i = 0; i < clamped; i++) {
-    // On weekends, add a brief midday rest gap on campo/society when 4+ matches are scheduled
+    const slotOnCourt = i % maxSingleCourtSlots;
     const middayRest =
-      isWeekend && modality !== 'futsal' && clamped >= 4 && i >= Math.floor(clamped / 2)
+      isWeekend &&
+      modality !== 'futsal' &&
+      maxSingleCourtSlots >= 4 &&
+      slotOnCourt >= Math.floor(maxSingleCourtSlots / 2)
         ? 30
         : 0;
-    pool.push(formatMinutesAsKickoff(startMinutes + i * step + middayRest));
+    const rawMinutes = startMinutes + slotOnCourt * step + middayRest;
+    const clampedMinutes = Math.min(endMinutesLimit, rawMinutes);
+    pool.push(formatMinutesAsKickoff(clampedMinutes));
   }
 
   return pool;
@@ -407,7 +418,7 @@ function allocateBrasiliaCalendarSlot(params: {
   const eligibleDays = resolveEligibleMatchDays(allowedDays, homeTeam, awayTeam);
 
   const tryFindSlot = (daysFilter: Set<string>): { scheduledDay: string; scheduledTime: string; isoDate: string } | null => {
-    for (let offset = 0; offset < 400; offset++) {
+    for (let offset = 0; offset < 900; offset++) {
       const candidateIso = addDaysIso(startIso, offset);
       const dayKey = getWeekdayKeyFromIso(candidateIso);
       if (!daysFilter.has(dayKey)) continue;
@@ -555,7 +566,7 @@ export function generateNextKnockoutFixtures(
   const allowedDays = new Set(
     championship.preferredDays.length > 0 ? championship.preferredDays : ['sab', 'dom']
   );
-  const maxPerDay = Math.max(3, Math.min(5, championship.maxMatchesPerDay || 3));
+  const maxPerDay = Math.max(3, Math.min(12, championship.maxMatchesPerDay || 3));
 
   let startIso = addDaysIso(getBrasiliaTodayIso(), 1);
   for (const pm of previousMatches) {
@@ -672,7 +683,7 @@ export function generateChampionshipFixtures(
   const allowedDays = new Set(
     championship.preferredDays.length > 0 ? championship.preferredDays : ['sab', 'dom']
   );
-  const maxPerDay = Math.max(3, Math.min(5, championship.maxMatchesPerDay || 3));
+  const maxPerDay = Math.max(3, Math.min(12, championship.maxMatchesPerDay || 3));
   const startIso = addDaysIso(getBrasiliaTodayIso(), 1);
   const dayCounts: Record<string, number> = {};
   const dayTeams: Record<string, Set<string>> = {};
@@ -841,6 +852,38 @@ export function computeStandings(
       if (b.goalDiff !== a.goalDiff) return b.goalDiff - a.goalDiff;
       return b.goalsFor - a.goalsFor;
     });
+}
+
+export function isDemoRecordId(id: string): boolean {
+  return id.startsWith('demo_');
+}
+
+export function computeTeamRecord(
+  teamId: string,
+  leagueMatches: MatchItem[],
+  teamsMap: Record<string, Team> = {}
+): { wins: number; draws: number; losses: number; played: number; points: number; goalDiff: number } {
+  const involvedIds = new Set<string>([teamId]);
+  for (const m of leagueMatches) {
+    if (m.homeTeamId === teamId || m.awayTeamId === teamId) {
+      involvedIds.add(m.homeTeamId);
+      involvedIds.add(m.awayTeamId);
+    }
+  }
+  const row = computeStandings(Array.from(involvedIds), leagueMatches, teamsMap).find(
+    (s) => s.teamId === teamId
+  );
+  if (!row) {
+    return { wins: 0, draws: 0, losses: 0, played: 0, points: 0, goalDiff: 0 };
+  }
+  return {
+    wins: row.wins,
+    draws: row.draws,
+    losses: row.losses,
+    played: row.played,
+    points: row.points,
+    goalDiff: row.goalDiff,
+  };
 }
 
 export function daysUntilMatch(scheduledDay: string): number | null {

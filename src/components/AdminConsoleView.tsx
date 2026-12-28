@@ -885,7 +885,7 @@ export function AdminConsoleView({
         maxTeams: adminChampMaxTeams,
         teamIds: [],
         preferredDays: adminChampDays,
-        maxMatchesPerDay: Math.max(3, Math.min(5, adminChampMaxPerDay)),
+        maxMatchesPerDay: Math.max(3, Math.min(12, adminChampMaxPerDay)),
         description: cleanDesc,
         status: 'open',
         createdAt: serverTimestamp(),
@@ -1055,15 +1055,23 @@ export function AdminConsoleView({
     if (!confirmDeleteChamp) return;
     setDeletingChampBusy(true);
     try {
-      const mSnap = await getDocs(
-        query(collection(db, `championships/${confirmDeleteChamp.id}/matches`), limit(300))
-      );
-      const batch = writeBatch(db);
-      for (const md of mSnap.docs) {
-        batch.delete(md.ref);
+      const subcollections = ['matches', 'teamInvites', 'inviteLinks'] as const;
+      for (const sub of subcollections) {
+        const snap = await getDocs(
+          collection(db, 'championships', confirmDeleteChamp.id, sub)
+        ).catch(() => null);
+        if (snap && !snap.empty) {
+          const docs = snap.docs;
+          for (let i = 0; i < docs.length; i += 380) {
+            const batch = writeBatch(db);
+            for (const md of docs.slice(i, i + 380)) {
+              batch.delete(md.ref);
+            }
+            await batch.commit();
+          }
+        }
       }
-      batch.delete(doc(db, 'championships', confirmDeleteChamp.id));
-      await batch.commit();
+      await deleteDoc(doc(db, 'championships', confirmDeleteChamp.id));
       setConfirmDeleteChamp(null);
       await onRefreshDatabase();
       onToast(`Campeonato "${confirmDeleteChamp.name}" excluído.`);
@@ -1086,23 +1094,25 @@ export function AdminConsoleView({
     try {
       const targets =
         registeredUsers.length > 0 ? registeredUsers.map((u) => u.uid) : [uid];
-      const batch = writeBatch(db);
-      for (const targetUid of targets.slice(0, 50)) {
-        const nid = generateSafeId('notif');
-        batch.set(doc(db, 'notifications', nid), {
-          recipientUid: targetUid,
-          senderUid: uid,
-          type: 'newsletter',
-          title: cleanTitle,
-          body: cleanBody,
-          read: false,
-          createdAt: serverTimestamp(),
-        });
+      for (let i = 0; i < targets.length; i += 380) {
+        const batch = writeBatch(db);
+        for (const targetUid of targets.slice(i, i + 380)) {
+          const nid = generateSafeId('notif');
+          batch.set(doc(db, 'notifications', nid), {
+            recipientUid: targetUid,
+            senderUid: uid,
+            type: 'newsletter',
+            title: cleanTitle,
+            body: cleanBody,
+            read: false,
+            createdAt: serverTimestamp(),
+          });
+        }
+        await batch.commit();
       }
-      await batch.commit();
       setNewsTitle('');
       setNewsBody('');
-      onToast(`Newsletter enviada para ${Math.min(50, targets.length)} usuários!`);
+      onToast(`Newsletter enviada para ${targets.length} usuários!`);
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, 'notifications');
     } finally {
@@ -1882,7 +1892,7 @@ export function AdminConsoleView({
                   }
                   className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-sm text-[#F8FAFC] focus:outline-none focus:border-[#F5B700]"
                 >
-                  {[4, 6, 8, 12, 16, 20, 24, 32, 48, 64].map((n) => (
+                  {[4, 6, 8, 12, 16, 20, 24, 32, 35, 36, 40, 48, 64].map((n) => (
                     <option key={n} value={n}>
                       {n} times
                     </option>
@@ -2230,11 +2240,26 @@ export function AdminConsoleView({
                     Responsável: <strong className="text-[#F8FAFC]">{log.actorName}</strong> (UID:{' '}
                     <span className="font-mono text-[#94A3B8]">{log.actorUid}</span>)
                   </p>
-                  <p className="text-xs text-[#94A3B8]">
-                    Alteração: {FORMAT_LABELS[log.previousFormat]} →{' '}
-                    <strong className="text-[#10B981]">{FORMAT_LABELS[log.newFormat]}</strong> ·{' '}
-                    {log.deletedMatchesCount} jogo(s) apagado(s)
-                  </p>
+                  {log.action === 'update_match_score' ? (
+                    <p className="text-xs text-[#94A3B8]">
+                      Placar: <span className="font-mono text-[#CBD5E1]">{log.previousScore || '-'}</span> →{' '}
+                      <strong className="font-mono text-[#10B981]">{log.newScore || '-'}</strong>
+                      {log.matchId && (
+                        <>
+                          {' '}· Partida <span className="font-mono text-[#94A3B8]">{log.matchId}</span>
+                        </>
+                      )}
+                    </p>
+                  ) : (
+                    <p className="text-xs text-[#94A3B8]">
+                      Alteração:{' '}
+                      {log.previousFormat ? FORMAT_LABELS[log.previousFormat] : '-'} →{' '}
+                      <strong className="text-[#10B981]">
+                        {log.newFormat ? FORMAT_LABELS[log.newFormat] : '-'}
+                      </strong>{' '}
+                      · {log.deletedMatchesCount ?? 0} jogo(s) apagado(s)
+                    </p>
+                  )}
                   {log.reason && (
                     <p className="text-xs text-[#94A3B8] bg-[#151B26] rounded-lg px-3 py-2 border border-[#232B3A]">
                       Motivo informado: {log.reason}
@@ -3116,7 +3141,7 @@ export function AdminConsoleView({
                   onChange={(e) => setAdminChampMaxTeams(Number(e.target.value))}
                   className="w-full min-h-[42px] px-3 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-xs text-[#F8FAFC]"
                 >
-                  {[4, 6, 8, 12, 16, 20, 24, 32, 48, 64].map((n) => (
+                  {[4, 6, 8, 12, 16, 20, 24, 32, 35, 36, 40, 48, 64].map((n) => (
                     <option key={n} value={n}>
                       {n} times
                     </option>

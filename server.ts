@@ -795,7 +795,7 @@ async function startServer() {
         typeof body.allowNewRegistrations === 'boolean'
           ? body.allowNewRegistrations
           : state.config.allowNewRegistrations,
-      defaultMaxTeams: [4, 6, 8, 12, 16, 20, 24, 32, 48, 64].includes(Number(body.defaultMaxTeams))
+      defaultMaxTeams: [4, 6, 8, 12, 16, 20, 24, 32, 35, 36, 40, 48, 64].includes(Number(body.defaultMaxTeams))
         ? Number(body.defaultMaxTeams)
         : state.config.defaultMaxTeams,
       championshipCreationFeeCents: 0,

@@ -304,9 +304,14 @@ export function HomeView({
 
       {/* Compact Quick Menu */}
       <section className="space-y-2">
-        <h2 className="font-display text-lg font-bold tracking-wide text-[#F8FAFC]">
-          Menu rápido
-        </h2>
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-display text-lg font-bold tracking-wide text-[#F8FAFC]">
+            Menu rápido
+          </h2>
+          <span className="text-[11px] text-[#94A3B8] whitespace-nowrap">
+            Leitura · Gestão
+          </span>
+        </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
           <button
