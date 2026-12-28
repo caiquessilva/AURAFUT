@@ -60,6 +60,7 @@ interface AuthViewProps {
   onAuthenticated: () => void;
   onOpenAdmin: () => void;
   onAdminAuthenticated: (token: string, username: string) => void;
+  onOpenPublicChampionships?: () => void;
 }
 
 export function AuthView({
@@ -67,6 +68,7 @@ export function AuthView({
   onAuthenticated,
   onOpenAdmin,
   onAdminAuthenticated,
+  onOpenPublicChampionships,
 }: AuthViewProps) {
   const [mode, setMode] = useState<'register' | 'login'>('register');
   const [username, setUsername] = useState('');
@@ -935,6 +937,19 @@ export function AuthView({
                   <ArrowRight className="w-4 h-4 text-[#F5B700]" />
                 </button>
               </form>
+
+              {onOpenPublicChampionships && (
+                <div className="pt-3 border-t border-[#232B3A]/70">
+                  <button
+                    type="button"
+                    onClick={onOpenPublicChampionships}
+                    className="w-full min-h-[44px] rounded-xl bg-[#0B0E14]/70 border border-[#F5B700]/30 text-xs font-semibold text-[#F5B700] hover:bg-[#F5B700]/10 flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  >
+                    Ver tabelas e jogos sem login
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
             </div>
           </section>
         </div>

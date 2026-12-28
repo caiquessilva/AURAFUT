@@ -30,6 +30,8 @@ import {
   Shuffle,
   Sliders,
   Users,
+  Moon,
+  Sun,
 } from 'lucide-react';
 import {
   auth,
@@ -114,6 +116,8 @@ function ArenaAppContent() {
   const [sendingRootVerify, setSendingRootVerify] = useState(false);
   const [checkingRootVerify, setCheckingRootVerify] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [publicBrowseMode, setPublicBrowseMode] = useState(false);
+  const [publicLoading, setPublicLoading] = useState(false);
   const { theme, setTheme } = useTheme();
 
   const navigateTo = useCallback(
@@ -243,6 +247,54 @@ function ArenaAppContent() {
     const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
     window.history.replaceState(null, '', nextUrl);
   }, [showToast]);
+
+  const loadPublicChampionships = useCallback(async () => {
+    setPublicLoading(true);
+    try {
+      const [teamsSnap, champsSnap] = await Promise.all([
+        getDocs(query(collection(db, 'teams'), limit(200))),
+        getDocs(query(collection(db, 'championships'), limit(60))),
+      ]);
+      const nextTeams: Record<string, Team> = {};
+      for (const d of teamsSnap.docs) {
+        nextTeams[d.id] = { id: d.id, ...(d.data() as Omit<Team, 'id'>) };
+      }
+      setTeamsMap(nextTeams);
+      setChampionships(
+        champsSnap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<Championship, 'id'>),
+        }))
+      );
+    } catch {
+      showToast('Não foi possível carregar as tabelas públicas agora. Tente novamente.');
+    } finally {
+      setPublicLoading(false);
+    }
+  }, [showToast]);
+
+  // Capture public share link ?champ=<id> or ?view=public
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const sharedChampId = params.get('champ');
+    const viewParam = params.get('view');
+    if (sharedChampId) {
+      setInitialChampId(sharedChampId);
+      setPublicBrowseMode(true);
+      if (firebaseUser) {
+        setActiveTab('championships');
+      }
+    } else if (viewParam === 'public') {
+      setPublicBrowseMode(true);
+    }
+  }, [firebaseUser]);
+
+  useEffect(() => {
+    if (publicBrowseMode && !firebaseUser && !isGlobalAdminSession && championships.length === 0) {
+      loadPublicChampionships();
+    }
+  }, [publicBrowseMode, firebaseUser, isGlobalAdminSession, championships.length, loadPublicChampionships]);
 
   // Open invited private championship once workspace data finishes loading
   useEffect(() => {
@@ -805,9 +857,90 @@ function ArenaAppContent() {
   }
 
   if (!firebaseUser && !isGlobalAdminSession) {
+    if (publicBrowseMode) {
+      return (
+        <div className="min-h-dvh bg-[#0B0E14] text-[#F8FAFC] flex flex-col">
+          <header className="sticky top-0 z-30 border-b border-[#232B3A] bg-[#0B0E14]/92 backdrop-blur-md pt-safe">
+            <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setPublicBrowseMode(false)}
+                className="flex items-center gap-2.5 min-w-0 cursor-pointer"
+              >
+                <BrandLogo variant="mark" className="w-8 h-8 shrink-0" />
+                <span className="font-display text-lg font-bold text-[#F8FAFC] truncate">
+                  {appConfig.appName}
+                </span>
+                <span className="hidden sm:inline-block rounded-md px-2 py-0.5 text-[10px] font-bold bg-[#10B981]/15 text-[#10B981] shrink-0">
+                  Visualização pública
+                </span>
+              </button>
+
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setTheme(theme === 'light' ? 'black' : 'light')}
+                  aria-label={theme === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'}
+                  className="min-h-[38px] min-w-[38px] rounded-xl bg-[#151B26] border border-[#232B3A] text-[#F8FAFC] hover:border-[#F5B700]/50 flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-[#F5B700]" />}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPublicBrowseMode(false)}
+                  className="min-h-[38px] px-3.5 rounded-xl bg-[#F5B700] text-[#0B0E14] text-xs font-bold hover:bg-[#D9A300] whitespace-nowrap transition-colors cursor-pointer"
+                >
+                  Entrar / Criar conta
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 pb-safe">
+            {publicLoading && championships.length === 0 ? (
+              <div className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-8 text-center text-sm text-[#94A3B8]">
+                Carregando campeonatos e tabelas públicas...
+              </div>
+            ) : (
+              <ChampionshipsView
+                uid=""
+                myTeam={null}
+                championships={championships}
+                teamsMap={teamsMap}
+                appConfig={appConfig}
+                isAdmin={false}
+                isRootAdmin={false}
+                isChampionshipProMode={false}
+                canCreateChampionships={false}
+                initialSelectedChampId={initialChampId}
+                onClearInitialChampId={() => setInitialChampId(null)}
+                publicMode={true}
+                onRequestSignIn={() => setPublicBrowseMode(false)}
+                onRefreshData={loadPublicChampionships}
+                onRequireTeamSetup={() => setPublicBrowseMode(false)}
+                onBack={() => setPublicBrowseMode(false)}
+                onGoHome={() => setPublicBrowseMode(false)}
+                onToast={showToast}
+              />
+            )}
+          </main>
+
+          {toastMsg && (
+            <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-[#151B26] border border-[#F5B700]/50 text-xs sm:text-sm font-medium text-[#F8FAFC] shadow-xl max-w-[92vw] sm:max-w-lg text-center">
+              {toastMsg}
+            </div>
+          )}
+        </div>
+      );
+    }
+
     return (
       <AuthView
         appConfig={appConfig}
+        onOpenPublicChampionships={() => {
+          setPublicBrowseMode(true);
+          loadPublicChampionships();
+        }}
         onOpenAdmin={() => {
           setShowHiddenAdminGate(true);
           showToast('Primeiro acesso: defina e confirme sua senha global abaixo para ativar o admin.');
@@ -821,6 +954,7 @@ function ArenaAppContent() {
           if (auth.currentUser) loadWorkspaceData(auth.currentUser);
         }}
         onAuthenticated={() => {
+          setPublicBrowseMode(false);
           setActiveTab('home');
           setTabHistory([]);
           setTeamSetupOpen(false);
@@ -1284,6 +1418,7 @@ function ArenaAppContent() {
               }
               setTeamSetupOpen(true);
             }}
+            onToast={showToast}
           />
         )}
 

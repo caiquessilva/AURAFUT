@@ -54,6 +54,8 @@ import {
   ChevronRight,
   MessageCircle,
   Trash2,
+  Image as ImageIcon,
+  Share2,
 } from 'lucide-react';
 import { auth, db, googleProvider, handleFirestoreError, OperationType } from '../lib/firebase';
 import {
@@ -111,6 +113,7 @@ import {
   TeamInvite,
 } from '../types';
 import { CrestAvatar } from './CrestAvatar';
+import { MatchCardGeneratorModal } from './MatchCardGeneratorModal';
 
 interface ChampionshipsViewProps {
   uid: string;
@@ -135,6 +138,8 @@ interface ChampionshipsViewProps {
   onBack: () => void;
   onGoHome: () => void;
   onToast: (msg: string) => void;
+  publicMode?: boolean;
+  onRequestSignIn?: () => void;
 }
 
 export function ChampionshipsView({
@@ -160,9 +165,12 @@ export function ChampionshipsView({
   onBack,
   onGoHome,
   onToast,
+  publicMode = false,
+  onRequestSignIn,
 }: ChampionshipsViewProps) {
-  const canCreateChamp =
-    typeof canCreateChampionships === 'boolean'
+  const canCreateChamp = publicMode
+    ? false
+    : typeof canCreateChampionships === 'boolean'
       ? canCreateChampionships
       : isAdmin || isChampionshipProMode;
 
@@ -188,6 +196,9 @@ export function ChampionshipsView({
   const [matches, setMatches] = useState<MatchItem[]>([]);
   const [loadingMatches, setLoadingMatches] = useState(false);
   const [busyAction, setBusyAction] = useState(false);
+  const [teamSearchQuery, setTeamSearchQuery] = useState('');
+  const [onlyMyTeam, setOnlyMyTeam] = useState(false);
+  const [artMatch, setArtMatch] = useState<{ match: MatchItem; roundLabel: string } | null>(null);
 
   // Single-use 8-character invite code (valid for 20 min, admin-only management)
   const [activeInviteLinkCode, setActiveInviteLinkCode] = useState<string | null>(null);
@@ -410,6 +421,8 @@ export function ChampionshipsView({
     setEditChampVenuePlaceId(selectedChamp.venuePlaceId || '');
     setEditChampVenueLat(selectedChamp.venueLat);
     setEditChampVenueLng(selectedChamp.venueLng);
+    setTeamSearchQuery('');
+    setOnlyMyTeam(false);
   }, [selectedChamp]);
 
   // Load active single-use 8-char invite code for selected private championship (admin only)
@@ -511,7 +524,7 @@ export function ChampionshipsView({
 
   // Load private invites for selected private championship (my pending invite OR admin list)
   useEffect(() => {
-    if (!selectedChamp || selectedChamp.accessMode !== 'private_invite') {
+    if (publicMode || !selectedChamp || selectedChamp.accessMode !== 'private_invite') {
       setMyPendingInvite(null);
       setChampInvitesList([]);
       setInviteRedeemError('');
@@ -2578,11 +2591,35 @@ export function ChampionshipsView({
 
   // Detail View for Selected Championship
   if (selectedChamp) {
-    const isCreator = isAdmin;
-    const hasEditAccess = isAdmin;
+    const isCreator = !publicMode && isAdmin;
+    const hasEditAccess = !publicMode && isAdmin;
     const isEnrolled = myTeam ? selectedChamp.teamIds.includes(myTeam.id) : false;
     const hasSpots = selectedChamp.teamIds.length < selectedChamp.maxTeams;
     const standings = standingsMemo;
+    const normalizedTeamSearch = teamSearchQuery.trim().toLowerCase();
+    const isTeamFilterActive = normalizedTeamSearch.length > 0 || (onlyMyTeam && Boolean(myTeam));
+    const matchesTeamFilter = (teamId: string, teamName: string) => {
+      if (onlyMyTeam && myTeam && teamId !== myTeam.id) return false;
+      if (normalizedTeamSearch && !teamName.toLowerCase().includes(normalizedTeamSearch)) {
+        return false;
+      }
+      return true;
+    };
+    const matchPassesTeamFilter = (m: MatchItem) => {
+      if (onlyMyTeam && myTeam) {
+        if (m.homeTeamId !== myTeam.id && m.awayTeamId !== myTeam.id) return false;
+      }
+      if (normalizedTeamSearch) {
+        const homeOk = m.homeTeamName.toLowerCase().includes(normalizedTeamSearch);
+        const awayOk = m.awayTeamName.toLowerCase().includes(normalizedTeamSearch);
+        if (!homeOk && !awayOk) return false;
+      }
+      return true;
+    };
+    const rankedStandings = standings.map((row, idx) => ({ row, rank: idx + 1 }));
+    const filteredRankedStandings = isTeamFilterActive
+      ? rankedStandings.filter(({ row }) => matchesTeamFilter(row.teamId, row.teamName))
+      : rankedStandings;
     const totalLeagueGamesEach = Math.max(1, selectedChamp.teamIds.length - 1);
     const leagueLeaderPoints = standings[0]?.points ?? 0;
     const eliminatedTeamIds = new Set<string>();
@@ -2639,7 +2676,35 @@ export function ChampionshipsView({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {!isChampionshipProMode &&
+            <button
+              type="button"
+              onClick={async () => {
+                const publicUrl = `${window.location.origin}/?champ=${encodeURIComponent(selectedChamp.id)}`;
+                try {
+                  await navigator.clipboard.writeText(publicUrl);
+                  onToast('Link público copiado para compartilhar no WhatsApp!');
+                } catch {
+                  onToast(`Link público: ${publicUrl}`);
+                }
+              }}
+              className="min-h-[44px] px-3.5 rounded-xl bg-[#151B26] border border-[#10B981]/45 text-[#10B981] font-semibold text-xs sm:text-sm flex items-center gap-1.5 hover:bg-[#10B981]/10 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+            >
+              <Share2 className="w-4 h-4" />
+              Copiar link público
+            </button>
+
+            {publicMode ? (
+              onRequestSignIn && (
+                <button
+                  type="button"
+                  onClick={onRequestSignIn}
+                  className="min-h-[44px] px-5 rounded-xl bg-[#F5B700] text-[#0B0E14] font-bold text-sm flex items-center gap-2 hover:bg-[#D9A300] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                >
+                  Entrar para inscrever meu time
+                </button>
+              )
+            ) : (
+              !isChampionshipProMode &&
               !isEnrolled &&
               selectedChamp.status === 'open' &&
               hasSpots &&
@@ -2655,7 +2720,8 @@ export function ChampionshipsView({
                   <CheckCircle2 className="w-4 h-4" />
                   {myTeam ? `Aplicar / Inscrever ${myTeam.name}` : 'Cadastrar Equipe para Inscrever'}
                 </button>
-              )}
+              )
+            )}
 
             {hasEditAccess && selectedChamp.status === 'open' && (
               <button
@@ -3432,6 +3498,58 @@ export function ChampionshipsView({
           );
         })()}
 
+        {/* Compact Filter Bar: Busca por time + Só meu time (ideal para 35+ times) */}
+        {(selectedChamp.teamIds.length > 0 || matches.length > 0) && (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 rounded-2xl bg-[#151B26] border border-[#232B3A] p-3">
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={teamSearchQuery}
+                onChange={(e) => setTeamSearchQuery(e.target.value)}
+                placeholder="Buscar time na tabela e nos jogos..."
+                className="w-full min-h-[40px] pl-9 pr-8 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-xs sm:text-sm text-[#F8FAFC] placeholder:text-[#94A3B8]/65 focus:outline-none focus:border-[#F5B700] transition-colors"
+              />
+              {teamSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setTeamSearchQuery('')}
+                  aria-label="Limpar busca de time"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#94A3B8] hover:text-[#F8FAFC] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            {myTeam && isEnrolled && (
+              <button
+                type="button"
+                onClick={() => setOnlyMyTeam((prev) => !prev)}
+                className={`min-h-[40px] px-4 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  onlyMyTeam
+                    ? 'bg-[#10B981] border-[#10B981] text-[#0B0E14]'
+                    : 'bg-[#0B0E14] border-[#10B981]/45 text-[#10B981] hover:bg-[#10B981]/10'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                {onlyMyTeam ? 'Só meu time (ativo)' : 'Só meu time'}
+              </button>
+            )}
+            {isTeamFilterActive && (
+              <button
+                type="button"
+                onClick={() => {
+                  setTeamSearchQuery('');
+                  setOnlyMyTeam(false);
+                }}
+                className="min-h-[40px] px-3 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-xs font-semibold text-[#94A3B8] hover:text-[#F8FAFC] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              >
+                Limpar filtro
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Formato LIGA -> Tabela de Classificação (Pontos Corridos) | Formato MATA-MATA -> Chaveamento Eliminatório */}
         {selectedChamp.format === 'league' ? (
           <>
@@ -3439,7 +3557,9 @@ export function ChampionshipsView({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <h2 className="font-display text-xl font-bold text-[#F8FAFC]">Classificação (Pontos Corridos)</h2>
                 <p className="text-[11px] text-[#94A3B8]">
-                  Clubes sem alcance matemático ao líder são marcados como eliminados do título.
+                  {isTeamFilterActive
+                    ? `Exibindo ${filteredRankedStandings.length} de ${rankedStandings.length} clubes (posição real mantida)`
+                    : 'Clubes sem alcance matemático ao líder são marcados como eliminados do título.'}
                 </p>
               </div>
               <table className="w-full text-left border-collapse min-w-[560px]">
@@ -3457,7 +3577,15 @@ export function ChampionshipsView({
                   </tr>
                 </thead>
                 <tbody>
-                  {standings.map((row, idx) => {
+                  {filteredRankedStandings.length === 0 ? (
+                    <tr>
+                      <td colSpan={9} className="py-6 text-center text-xs text-[#94A3B8]">
+                        Nenhum clube encontrado para o filtro atual.
+                      </td>
+                    </tr>
+                  ) : (
+                  filteredRankedStandings.map(({ row, rank }) => {
+                    const idx = rank - 1;
                     const t = teamsMap[row.teamId];
                     const isMine = myTeam ? row.teamId === myTeam.id : false;
                     const maxPossible =
@@ -3535,7 +3663,8 @@ export function ChampionshipsView({
                         </td>
                       </tr>
                     );
-                  })}
+                  })
+                  )}
                 </tbody>
               </table>
             </section>
@@ -3571,25 +3700,28 @@ export function ChampionshipsView({
                     : 'A tabela de confrontos será gerada pelo organizador assim que os times fecharem inscrição.'}
                 </p>
               ) : (() => {
-                const filteredLeagueMatches =
-                  leagueRoundFilter === 'all'
+                const baseRoundMatches =
+                  isTeamFilterActive || leagueRoundFilter === 'all'
                     ? matches
                     : matches.filter((m) => m.round === leagueRoundFilter);
-                const visibleLeagueMatches =
-                  leagueRoundFilter === 'all'
-                    ? filteredLeagueMatches.slice(0, leagueMatchVisibleLimit)
-                    : filteredLeagueMatches;
+                const filteredLeagueMatches = isTeamFilterActive
+                  ? baseRoundMatches.filter(matchPassesTeamFilter)
+                  : baseRoundMatches;
+                const usePagination = !isTeamFilterActive && leagueRoundFilter === 'all';
+                const visibleLeagueMatches = usePagination
+                  ? filteredLeagueMatches.slice(0, leagueMatchVisibleLimit)
+                  : filteredLeagueMatches;
                 const activeRoundIdx =
                   typeof leagueRoundFilter === 'number'
                     ? leagueRounds.indexOf(leagueRoundFilter)
                     : -1;
                 const hasMoreMatches =
-                  leagueRoundFilter === 'all' &&
+                  usePagination &&
                   filteredLeagueMatches.length > visibleLeagueMatches.length;
 
                 return (
                 <div className="space-y-3">
-                  {leagueRounds.length > 1 && (
+                  {!isTeamFilterActive && leagueRounds.length > 1 && (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#0B0E14] border border-[#232B3A] p-2.5">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <button
@@ -3643,7 +3775,11 @@ export function ChampionshipsView({
                     </div>
                   )}
                   <div className="space-y-2.5">
-                  {visibleLeagueMatches.map((m) => {
+                  {visibleLeagueMatches.length === 0 ? (
+                    <p className="text-xs text-[#94A3B8] py-6 text-center">
+                      Nenhum jogo encontrado para o filtro selecionado.
+                    </p>
+                  ) : visibleLeagueMatches.map((m) => {
                     const isObsOpen = openObsMatchId === m.id;
                     const hasObs = Boolean(m.observation && m.observation.trim().length > 0);
                     return (
@@ -3703,6 +3839,20 @@ export function ChampionshipsView({
                           </div>
 
                           <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setArtMatch({
+                                  match: m,
+                                  roundLabel: `Rodada ${m.round}`,
+                                })
+                              }
+                              className="min-h-[40px] px-3 rounded-xl bg-[#151B26] border border-[#F5B700]/40 text-xs font-semibold text-[#F5B700] hover:bg-[#F5B700]/10 flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                            >
+                              <ImageIcon className="w-3.5 h-3.5" />
+                              Arte
+                            </button>
+
                             <button
                               type="button"
                               onClick={() => {
@@ -3909,8 +4059,12 @@ export function ChampionshipsView({
                     )}
 
                     {rounds.map((roundNum) => {
-                      const roundMatches = matches.filter((m) => m.round === roundNum);
-                      const phaseName = getKnockoutPhaseLabel(roundMatches.length, roundNum);
+                      const allRoundMatches = matches.filter((m) => m.round === roundNum);
+                      const roundMatches = isTeamFilterActive
+                        ? allRoundMatches.filter(matchPassesTeamFilter)
+                        : allRoundMatches;
+                      if (isTeamFilterActive && roundMatches.length === 0) return null;
+                      const phaseName = getKnockoutPhaseLabel(allRoundMatches.length, roundNum);
                       const hasFinishedLaterRound = matches.some(
                         (other) => other.round > roundNum && other.status === 'finished'
                       );
@@ -4090,6 +4244,20 @@ export function ChampionshipsView({
                                   </div>
 
                                   <div className="flex flex-wrap gap-2">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setArtMatch({
+                                          match: m,
+                                          roundLabel: phaseName,
+                                        })
+                                      }
+                                      className="min-h-[38px] px-3 rounded-lg bg-[#151B26] border border-[#F5B700]/40 text-xs font-semibold text-[#F5B700] hover:bg-[#F5B700]/10 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                                    >
+                                      <ImageIcon className="w-3.5 h-3.5" />
+                                      Arte
+                                    </button>
+
                                     <button
                                       type="button"
                                       onClick={() => {
@@ -5329,6 +5497,19 @@ export function ChampionshipsView({
         )}
 
         {renderDeleteChampModal()}
+
+        {artMatch && (
+          <MatchCardGeneratorModal
+            match={artMatch.match}
+            championshipName={selectedChamp.name}
+            modalityLabel={MODALITY_LABELS[selectedChamp.modality]}
+            roundLabel={artMatch.roundLabel}
+            homeTeam={teamsMap[artMatch.match.homeTeamId]}
+            awayTeam={teamsMap[artMatch.match.awayTeamId]}
+            onClose={() => setArtMatch(null)}
+            onToast={onToast}
+          />
+        )}
       </div>
     );
   }

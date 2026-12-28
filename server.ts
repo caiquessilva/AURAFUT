@@ -45,7 +45,7 @@ const LEGACY_PAID_DISCLAIMER =
 
 const DEFAULT_CONFIG: AppGlobalConfig = {
   appName: 'AURA FUT',
-  heroEyebrow: 'AURA FUT · Gestão de Campeonatos',
+  heroEyebrow: 'Gestão de Campeonatos',
   heroHeadline: 'Seu time em campo, seus campeonatos em ordem.',
   heroSubtitle:
     'Cadastre seu clube, defina dias e horários disponíveis e receba avisos automáticos de rodadas e resultados por e-mail.',
@@ -55,7 +55,7 @@ const DEFAULT_CONFIG: AppGlobalConfig = {
   championshipCreationFeeCents: 0,
   championshipPixKey: '',
   championshipOrganizerDisclaimer:
-    'Cada assinatura de organizador (combinada externamente com a equipe AURA FUT) contempla um ciclo de até 2 campeonatos com autonomia total (Público ou Privado por convite exclusivo). Os torneios são gerenciados sob responsabilidade integral do organizador, cabendo à equipe AURA FUT apenas o suporte técnico da plataforma.',
+    'Os campeonatos criados na plataforma (Público ou Privado por convite exclusivo) são gerenciados com total autonomia e responsabilidade desportiva do organizador, cabendo à equipe apenas o suporte técnico.',
 };
 
 function ensureSafeStatePath(): string {
@@ -124,11 +124,19 @@ function readAdminState(): PersistedAdminState {
   }
 }
 
+function writeJsonAtomic(filePath: string, data: unknown, mode = 0o600): void {
+  if (!filePath.startsWith(DATA_DIR + path.sep)) {
+    throw new Error('Invalid data file path');
+  }
+  ensureSafeStatePath();
+  const tmpFile = `${filePath}.${crypto.randomBytes(6).toString('hex')}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(data, null, 2), { encoding: 'utf-8', mode });
+  fs.renameSync(tmpFile, filePath);
+}
+
 function writeAdminState(state: PersistedAdminState): void {
   const file = ensureSafeStatePath();
-  const tmpFile = `${file}.tmp`;
-  fs.writeFileSync(tmpFile, JSON.stringify(state, null, 2), { encoding: 'utf-8', mode: 0o600 });
-  fs.renameSync(tmpFile, file);
+  writeJsonAtomic(file, state, 0o600);
 }
 
 function hashPassword(password: string): string {
@@ -244,23 +252,23 @@ function readUsernamesMap(): Record<string, UsernameRecord> {
 }
 
 function writeUsernamesMap(map: Record<string, UsernameRecord>): void {
-  ensureSafeStatePath();
-  if (!USERNAMES_FILE.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid usernames path');
-  }
-  fs.writeFileSync(USERNAMES_FILE, JSON.stringify(map, null, 2), { encoding: 'utf-8' });
+  writeJsonAtomic(USERNAMES_FILE, map, 0o600);
 }
 
 interface ServerAuditLogEntry {
   id: string;
-  action: 'reset_championship_schedule';
+  action: 'reset_championship_schedule' | 'update_match_score';
   championshipId: string;
   championshipName: string;
   actorUid: string;
   actorName: string;
-  previousFormat: string;
-  newFormat: string;
-  deletedMatchesCount: number;
+  previousFormat?: string;
+  newFormat?: string;
+  deletedMatchesCount?: number;
+  matchId?: string;
+  previousScore?: string;
+  newScore?: string;
+  woAbsentTeamId?: string;
   reason: string;
   brasiliaTimestamp: string;
   createdAtIso: string;
@@ -282,13 +290,9 @@ function readAuditLogs(): ServerAuditLogEntry[] {
 }
 
 function appendAuditLog(entry: ServerAuditLogEntry): void {
-  ensureSafeStatePath();
-  if (!AUDIT_LOGS_FILE.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid audit logs path');
-  }
   const existing = readAuditLogs();
   const next = [entry, ...existing].slice(0, 500);
-  fs.writeFileSync(AUDIT_LOGS_FILE, JSON.stringify(next, null, 2), { encoding: 'utf-8' });
+  writeJsonAtomic(AUDIT_LOGS_FILE, next, 0o600);
 }
 
 interface ServerPaymentPass {
@@ -358,13 +362,7 @@ function readPaymentPasses(): ServerPaymentPass[] {
 }
 
 function writePaymentPasses(passes: ServerPaymentPass[]): void {
-  ensureSafeStatePath();
-  if (!PASSES_FILE.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid payment passes path');
-  }
-  fs.writeFileSync(PASSES_FILE, JSON.stringify(passes.slice(0, 1000), null, 2), {
-    encoding: 'utf-8',
-  });
+  writeJsonAtomic(PASSES_FILE, passes.slice(0, 1000), 0o600);
 }
 
 interface AuraCreatorRecord {
@@ -389,13 +387,7 @@ function readAuraCreators(): Record<string, AuraCreatorRecord> {
 }
 
 function writeAuraCreators(map: Record<string, AuraCreatorRecord>): void {
-  ensureSafeStatePath();
-  if (!AURA_CREATORS_FILE.startsWith(DATA_DIR + path.sep)) {
-    throw new Error('Invalid aura creators path');
-  }
-  fs.writeFileSync(AURA_CREATORS_FILE, JSON.stringify(map, null, 2), {
-    encoding: 'utf-8',
-  });
+  writeJsonAtomic(AURA_CREATORS_FILE, map, 0o600);
 }
 
 function deriveAuraAccessKeyHash(masterPassword: string): string {
@@ -562,10 +554,10 @@ async function startServer() {
         return;
       }
       const lookupData = (await lookupRes.json()) as {
-        users?: { localId?: string; email?: string }[];
+        users?: { localId?: string; email?: string; emailVerified?: boolean }[];
       };
       const verifiedUser = lookupData.users?.[0];
-      if (!verifiedUser?.localId || !verifiedUser?.email) {
+      if (!verifiedUser?.localId || !verifiedUser?.email || !verifiedUser?.emailVerified) {
         res.status(401).json({ error: 'Usuário sem e-mail verificado no token.' });
         return;
       }
@@ -674,6 +666,12 @@ async function startServer() {
     if (envPass.length > 0) {
       res.status(403).json({
         error: 'A senha de administrador já está definida nas variáveis do servidor.',
+      });
+      return;
+    }
+    if (process.env.NODE_ENV === 'production') {
+      res.status(403).json({
+        error: 'Defina ADMIN_PASSCODE nas variáveis de ambiente do servidor para habilitar o acesso administrativo em produção.',
       });
       return;
     }
@@ -824,53 +822,58 @@ async function startServer() {
       res.status(401).json({ error: 'Sessão ausente.' });
       return;
     }
-    const idToken = authHeader.slice(7).trim();
-    const apiKey = readFirebaseApiKey();
-    if (!apiKey) {
-      res.status(500).json({ error: 'Configuração do Firebase indisponível.' });
-      return;
+    const bearerToken = authHeader.slice(7).trim();
+
+    let actorUid = '';
+    let actorFallbackName = '';
+
+    // Allow either a valid admin session bearer OR a verified root admin Firebase ID token
+    const adminSession = verifySessionToken(bearerToken);
+    if (adminSession) {
+      actorUid = `admin:${adminSession.username}`;
+      actorFallbackName = adminSession.username;
+    } else {
+      const verifiedUser = await verifyFirebaseBearer(req);
+      const email = (verifiedUser?.email || '').trim().toLowerCase();
+      const isVerifiedRoot =
+        Boolean(verifiedUser?.localId) &&
+        Boolean(verifiedUser?.emailVerified) &&
+        (email === '7caiquess@gmail.com' || email === 'aurafutpro@gmail.com');
+      if (!verifiedUser || !isVerifiedRoot) {
+        res.status(403).json({ error: 'Apenas administradores verificados podem registrar logs de auditoria.' });
+        return;
+      }
+      actorUid = verifiedUser.localId;
+      actorFallbackName = verifiedUser.displayName || verifiedUser.email || verifiedUser.localId;
     }
 
     try {
-      const lookupRes = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ idToken }),
-        }
-      );
-      if (!lookupRes.ok) {
-        res.status(401).json({ error: 'Sessão Firebase inválida.' });
-        return;
-      }
-      const lookupData = (await lookupRes.json()) as {
-        users?: { localId?: string; email?: string; displayName?: string }[];
-      };
-      const verifiedUser = lookupData.users?.[0];
-      if (!verifiedUser?.localId) {
-        res.status(401).json({ error: 'Usuário não verificado.' });
-        return;
-      }
-
       const body = req.body || {};
       const clean = (v: unknown, max: number) =>
         typeof v === 'string' ? v.trim().slice(0, max) : '';
 
+      const action: ServerAuditLogEntry['action'] =
+        body.action === 'update_match_score' ? 'update_match_score' : 'reset_championship_schedule';
+
       const entry: ServerAuditLogEntry = {
         id: clean(body.id, 64) || `log_${crypto.randomBytes(8).toString('hex')}`,
-        action: 'reset_championship_schedule',
+        action,
         championshipId: clean(body.championshipId, 128) || 'unknown',
         championshipName: clean(body.championshipName, 80) || 'Campeonato',
-        actorUid: verifiedUser.localId,
-        actorName:
-          clean(body.actorName, 80) ||
-          verifiedUser.displayName ||
-          verifiedUser.email ||
-          verifiedUser.localId,
-        previousFormat: body.previousFormat === 'knockout' ? 'knockout' : 'league',
-        newFormat: body.newFormat === 'knockout' ? 'knockout' : 'league',
-        deletedMatchesCount: Math.max(0, Math.min(1000, Number(body.deletedMatchesCount) || 0)),
+        actorUid,
+        actorName: clean(body.actorName, 80) || actorFallbackName,
+        ...(action === 'update_match_score'
+          ? {
+              matchId: clean(body.matchId, 128) || undefined,
+              previousScore: clean(body.previousScore, 40) || undefined,
+              newScore: clean(body.newScore, 40) || undefined,
+              woAbsentTeamId: clean(body.woAbsentTeamId, 128) || undefined,
+            }
+          : {
+              previousFormat: body.previousFormat === 'knockout' ? 'knockout' : 'league',
+              newFormat: body.newFormat === 'knockout' ? 'knockout' : 'league',
+              deletedMatchesCount: Math.max(0, Math.min(2500, Number(body.deletedMatchesCount) || 0)),
+            }),
         reason: clean(body.reason, 200),
         brasiliaTimestamp:
           clean(body.brasiliaTimestamp, 40) ||
@@ -922,14 +925,13 @@ async function startServer() {
     });
   });
 
-  app.post('/api/payments/championship-pass', async (req: Request, res: Response) => {
-    const verifiedUser = await verifyFirebaseBearer(req);
-    if (!verifiedUser) {
-      res.status(401).json({ error: 'Sessão Firebase inválida ou ausente.' });
+  app.post('/api/payments/championship-pass', requireAdminBearer, (req: Request, res: Response) => {
+    const body = req.body || {};
+    const targetUid = typeof body.uid === 'string' ? body.uid.trim().slice(0, 128) : '';
+    if (!targetUid) {
+      res.status(400).json({ error: 'Informe o UID do organizador autorizado.' });
       return;
     }
-
-    const body = req.body || {};
     if (body.responsibilityAccepted !== true) {
       res.status(400).json({
         error:
@@ -940,7 +942,7 @@ async function startServer() {
 
     const pass: ServerPaymentPass = {
       id: `pass_${crypto.randomBytes(8).toString('hex')}`,
-      uid: verifiedUser.localId,
+      uid: targetUid,
       amountCents: 0,
       method: 'pix',
       receiptCode: `AURA-${crypto.randomBytes(2).toString('hex').toUpperCase()}-${crypto

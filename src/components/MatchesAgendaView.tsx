@@ -4,6 +4,7 @@ import {
   Calendar,
   ChevronRight,
   Download,
+  Image as ImageIcon,
   ShieldPlus,
   Trophy,
 } from 'lucide-react';
@@ -12,10 +13,12 @@ import {
   Championship,
   FORMAT_LABELS,
   MatchItem,
+  MODALITY_LABELS,
   Team,
 } from '../types';
 import { downloadMatchIcs, getMatchOutcome, parseScheduledDayToIso } from '../lib/schedule';
 import { CrestAvatar } from './CrestAvatar';
+import { MatchCardGeneratorModal } from './MatchCardGeneratorModal';
 
 interface MatchesAgendaViewProps {
   myTeam: Team | null;
@@ -27,6 +30,7 @@ interface MatchesAgendaViewProps {
   onOpenChampionship: (champId: string) => void;
   onOpenChampionships: () => void;
   onRequireTeamSetup: () => void;
+  onToast?: (msg: string) => void;
 }
 
 const CHAMP_STATUS_LABELS: Record<Championship['status'], string> = {
@@ -60,9 +64,15 @@ export function MatchesAgendaView({
   onOpenChampionship,
   onOpenChampionships,
   onRequireTeamSetup,
+  onToast,
 }: MatchesAgendaViewProps) {
   const [tab, setTab] = useState<'scheduled' | 'finished'>('scheduled');
   const [selectedChampFilter, setSelectedChampFilter] = useState<string>('all');
+  const [artMatch, setArtMatch] = useState<{
+    match: MatchItem;
+    champName: string;
+    modalityLabel?: string;
+  } | null>(null);
 
   const myChampionships = useMemo(() => {
     if (!myTeam) return [];
@@ -460,19 +470,37 @@ export function MatchesAgendaView({
                           </p>
                         )}
 
-                        {/* Bottom Footer: Location + Calendar Export */}
+                        {/* Bottom Footer: Location + Art & Calendar Export */}
                         <div className="pt-3 border-t border-[#232B3A] flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
                           <span className="truncate flex-1 min-w-[140px]">{m.location}</span>
-                          {m.status === 'scheduled' && (
+                          <div className="flex items-center gap-2 shrink-0">
                             <button
                               type="button"
-                              onClick={() => downloadMatchIcs(m, champName)}
-                              className="min-h-[38px] px-3 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-[#10B981] font-medium hover:border-[#10B981]/50 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                              onClick={() =>
+                                setArtMatch({
+                                  match: m,
+                                  champName,
+                                  modalityLabel: group.championship
+                                    ? MODALITY_LABELS[group.championship.modality]
+                                    : undefined,
+                                })
+                              }
+                              className="min-h-[38px] px-3 rounded-lg bg-[#0B0E14] border border-[#F5B700]/40 text-[#F5B700] font-medium hover:bg-[#F5B700]/10 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                             >
-                              <Download className="w-3.5 h-3.5" />
-                              Calendário
+                              <ImageIcon className="w-3.5 h-3.5" />
+                              Arte
                             </button>
-                          )}
+                            {m.status === 'scheduled' && (
+                              <button
+                                type="button"
+                                onClick={() => downloadMatchIcs(m, champName)}
+                                className="min-h-[38px] px-3 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-[#10B981] font-medium hover:border-[#10B981]/50 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                              >
+                                <Download className="w-3.5 h-3.5" />
+                                Calendário
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </article>
                     );
@@ -482,6 +510,19 @@ export function MatchesAgendaView({
             );
           })}
         </div>
+      )}
+
+      {artMatch && (
+        <MatchCardGeneratorModal
+          match={artMatch.match}
+          championshipName={artMatch.champName}
+          modalityLabel={artMatch.modalityLabel}
+          roundLabel={`Rodada ${artMatch.match.round}`}
+          homeTeam={teamsMap[artMatch.match.homeTeamId]}
+          awayTeam={teamsMap[artMatch.match.awayTeamId]}
+          onClose={() => setArtMatch(null)}
+          onToast={(msg) => onToast?.(msg)}
+        />
       )}
     </div>
   );

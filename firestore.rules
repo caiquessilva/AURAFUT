@@ -745,8 +745,8 @@ service cloud.firestore {
     }
 
     match /teams/{teamId} {
-      allow get: if isSignedIn() && isValidId(teamId);
-      allow list: if isSignedIn();
+      allow get: if isValidId(teamId);
+      allow list: if true;
 
       allow create: if isSignedIn()
         && isValidId(teamId)
@@ -899,8 +899,8 @@ service cloud.firestore {
     }
 
     match /championships/{champId} {
-      allow get: if isSignedIn() && isValidId(champId);
-      allow list: if isSignedIn();
+      allow get: if isValidId(champId);
+      allow list: if true;
 
       allow create: if isAdmin()
         && isValidId(champId)
@@ -1092,8 +1092,8 @@ service cloud.firestore {
       }
 
       match /matches/{matchId} {
-        allow get: if isSignedIn() && isValidId(champId) && isValidId(matchId);
-        allow list: if isSignedIn();
+        allow get: if isValidId(champId) && isValidId(matchId);
+        allow list: if true;
 
         allow create: if isSignedIn()
           && isValidId(champId)
