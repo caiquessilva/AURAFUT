@@ -86,11 +86,12 @@
     },
     "RachaoAccess": {
       "title": "RachaoAccess",
-      "description": "Tracks server-timestamped 24h free trial and admin-controlled paid unlock for the RACHAO team balancer.",
+      "description": "Tracks server-timestamped 1-hour free trial and admin-controlled paid unlock for the Rachao team balancer.",
       "type": "object",
       "properties": {
         "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
         "trialStartedAt": { "type": "string", "format": "date-time" },
+        "deviceHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]+$" },
         "unlocked": { "type": "boolean" },
         "unlockedBy": { "type": "string", "maxLength": 128 },
         "note": { "type": "string", "maxLength": 120 },
@@ -98,6 +99,18 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["uid", "trialStartedAt", "unlocked", "createdAt", "updatedAt"]
+    },
+    "RachaoDeviceLock": {
+      "title": "RachaoDeviceLock",
+      "description": "Immutable one-time device hash lock preventing multiple accounts on the same device from repeating the 1-hour Rachao free trial.",
+      "type": "object",
+      "properties": {
+        "deviceHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "firstTrialAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["deviceHash", "ownerUid", "firstTrialAt", "createdAt"]
     },
     "Team": {
       "title": "Team",
@@ -1136,7 +1149,11 @@
     },
     "/rachaoAccess/{uid}": {
       "schema": { "$ref": "#/entities/RachaoAccess" },
-      "description": "Server-timestamped 24-hour free trial and admin-unlocked paid access for RACHAO."
+      "description": "Server-timestamped 1-hour free trial and admin-unlocked paid access for Rachao."
+    },
+    "/rachaoDeviceLocks/{deviceHash}": {
+      "schema": { "$ref": "#/entities/RachaoDeviceLock" },
+      "description": "Immutable anonymous SHA-256 device lock preventing repeated 1-hour trials from multiple accounts on the same device."
     }
   }
 }

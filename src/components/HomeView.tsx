@@ -261,10 +261,10 @@ export function HomeView({
             </div>
             <div className="min-w-0">
               <p className="font-display text-lg font-extrabold tracking-wide text-[#F8FAFC] leading-tight">
-                RACHÃO · Sorteio Inteligente
+                Rachão · Sorteio rápido
               </p>
               <p className="text-xs text-[#94A3B8] truncate">
-                Equilibra times por posição em segundos · Teste grátis 24h
+                Times equilibrados em segundos · Teste grátis de 1h
               </p>
             </div>
           </div>
@@ -399,10 +399,10 @@ export function HomeView({
           </div>
           <div className="min-w-0">
             <p className="font-display text-lg font-extrabold tracking-wide text-[#F8FAFC] leading-tight">
-              RACHÃO · Sorteio Inteligente
+              Rachão · Sorteio rápido
             </p>
             <p className="text-xs text-[#94A3B8] truncate">
-              Equilibra times por posição em segundos · Teste grátis 24h
+              Times equilibrados em segundos · Teste grátis de 1h
             </p>
           </div>
         </div>

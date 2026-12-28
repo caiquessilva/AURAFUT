@@ -83,11 +83,19 @@ export interface RachaoTeam {
 export interface RachaoAccess {
   uid: string;
   trialStartedAt?: unknown;
+  deviceHash?: string;
   unlocked: boolean;
   unlockedBy?: string;
   note?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
+}
+
+export interface RachaoDeviceLock {
+  deviceHash: string;
+  ownerUid: string;
+  firstTrialAt?: unknown;
+  createdAt?: unknown;
 }
 
 export type TeamValidationStatus = 'pending' | 'approved' | 'rejected';

@@ -992,7 +992,7 @@ function ArenaAppContent() {
               [
                 { id: 'home', label: 'Início' },
                 { id: 'championships', label: 'Torneios' },
-                { id: 'rachao', label: 'RACHÃO' },
+                { id: 'rachao', label: 'Rachão' },
                 isAuraTabActive
                   ? ({ id: 'teams', label: 'Times' } as const)
                   : ({ id: 'agenda', label: 'Agenda' } as const),

@@ -1,6 +1,6 @@
 import { RachaoPlayer, RachaoPosition, RachaoTeam, RachaoVibe } from '../types';
 
-export const RACHAO_TRIAL_MS = 24 * 60 * 60 * 1000;
+export const RACHAO_TRIAL_MS = 60 * 60 * 1000;
 
 export const RACHAO_POSITION_META: Record<
   RachaoPosition,
@@ -447,7 +447,7 @@ export function formatTeamsForWhatsapp(
   showVests = true,
   wildcard?: string | null
 ): string {
-  const lines: string[] = ['⚽ *RACHÃO DA RESENHA · AURA FUT*', ''];
+  const lines: string[] = ['⚽ *Rachão · Aura Fut*', ''];
   teams.forEach((team, idx) => {
     const header = showVests
       ? `*${idx + 1}. ${team.name}* (${team.vestLabel})`

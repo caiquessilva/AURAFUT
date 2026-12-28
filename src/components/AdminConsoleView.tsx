@@ -1150,8 +1150,8 @@ export function AdminConsoleView({
       }));
       onToast(
         nextUnlocked
-          ? 'Acesso completo ao RACHÃO liberado!'
-          : 'Acesso pago ao RACHÃO bloqueado.'
+          ? 'Acesso completo ao Rachão liberado!'
+          : 'Acesso pago ao Rachão bloqueado.'
       );
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `rachaoAccess/${cleanUid}`);
@@ -2094,10 +2094,10 @@ export function AdminConsoleView({
             <div>
               <h2 className="font-display text-xl font-bold text-[#F8FAFC] flex items-center gap-2">
                 <Shuffle className="w-5 h-5 text-[#F5B700]" />
-                Acessos do RACHÃO (Teste 24h & Pago)
+                Acessos do Rachão (Teste 1h e Pago)
               </h2>
               <p className="text-xs text-[#94A3B8]">
-                Libere ou bloqueie o acesso vitalício de qualquer usuário que pagou pelo WhatsApp.
+                Libere ou bloqueie o acesso pago de quem negociou pelo WhatsApp.
               </p>
             </div>
             <span className="text-xs font-mono text-[#10B981] shrink-0">

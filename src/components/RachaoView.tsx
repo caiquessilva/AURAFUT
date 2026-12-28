@@ -1,13 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import {
   ArrowLeft,
   ArrowLeftRight,
   Check,
+  ChevronDown,
+  ChevronUp,
   ClipboardPaste,
   Clock,
+  Coins,
   Copy,
-  Crown,
   Dices,
   History,
   Lock,
@@ -17,13 +19,17 @@ import {
   RefreshCw,
   ShieldCheck,
   Shuffle,
-  Sparkles,
+  SlidersHorizontal,
   Trash2,
   Trophy,
-  Users,
   X,
 } from 'lucide-react';
 import { auth, db } from '../lib/firebase';
+import {
+  computeDeviceHash,
+  persistLocalDeviceTrialLock,
+  readLocalDeviceTrialLock,
+} from '../lib/deviceLock';
 import {
   computeFreshnessScore,
   drawZeroEgoTeams,
@@ -63,15 +69,25 @@ interface RachaoViewProps {
   onToast: (msg: string) => void;
 }
 
+const POSITION_SHORT_LABEL: Record<RachaoPosition, string> = {
+  GOL: 'Gol',
+  ZAG: 'Zag',
+  LAT: 'Lat',
+  MEI: 'Mei',
+  ATA: 'Ata',
+};
+
 export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: RachaoViewProps) {
   const [accessDoc, setAccessDoc] = useState<RachaoAccess | null>(null);
+  const [deviceLockedByOther, setDeviceLockedByOther] = useState(false);
+  const [deviceHash, setDeviceHash] = useState<string>('');
   const [loadingAccess, setLoadingAccess] = useState(!isAdmin);
   const [startingTrial, setStartingTrial] = useState(false);
   const [checkingAccess, setCheckingAccess] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [copiedUid, setCopiedUid] = useState(false);
 
-  // Zero-ego player & draw state
+  // Ultra-simple player & draw state
   const [players, setPlayers] = useState<RachaoPlayer[]>(() => loadRachaoPlayers(uid));
   const [pairHistory, setPairHistory] = useState<PairHistoryMap>(() => loadPairHistory(uid));
   const [inputMode, setInputMode] = useState<'single' | 'bulk'>('single');
@@ -79,6 +95,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
   const [playerPos, setPlayerPos] = useState<RachaoPosition>('MEI');
   const [playerVibe, setPlayerVibe] = useState<RachaoVibe | undefined>(undefined);
   const [bulkText, setBulkText] = useState('');
+  const [showOptions, setShowOptions] = useState(false);
 
   const [teamCount, setTeamCount] = useState<2 | 3 | 4>(2);
   const [balancePositions, setBalancePositions] = useState(true);
@@ -94,11 +111,15 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
   const [copiedTeams, setCopiedTeams] = useState(false);
   const [historySavedThisDraw, setHistorySavedThisDraw] = useState(false);
 
-  // Exciting blind reveal animation state
+  // Fun coin toss: "Quem começa?"
+  const [coinSpinning, setCoinSpinning] = useState(false);
+  const [startingTeamName, setStartingTeamName] = useState<string | null>(null);
+
+  // Card-by-card blind reveal state
   const [revealedCount, setRevealedCount] = useState<number>(0);
   const revealTimerRef = useRef<number | null>(null);
 
-  // Rei da Quadra rotation queue (team indices)
+  // Rei da Quadra queue order (team indices)
   const [queueOrder, setQueueOrder] = useState<number[]>([]);
 
   useEffect(() => {
@@ -125,10 +146,51 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
       return;
     }
     try {
-      const snap = await getDoc(doc(db, 'rachaoAccess', uid));
-      setAccessDoc(snap.exists() ? (snap.data() as RachaoAccess) : null);
+      const [computedHash, localLock, accessSnap] = await Promise.all([
+        computeDeviceHash(),
+        readLocalDeviceTrialLock(),
+        getDoc(doc(db, 'rachaoAccess', uid)),
+      ]);
+
+      setDeviceHash(computedHash);
+      const accessData = accessSnap.exists() ? (accessSnap.data() as RachaoAccess) : null;
+      setAccessDoc(accessData);
+
+      if (accessData?.unlocked) {
+        setDeviceLockedByOther(false);
+        return;
+      }
+
+      // Check local browser vault (localStorage + cookie + IndexedDB)
+      if (localLock && localLock.uid && localLock.uid !== uid) {
+        setDeviceLockedByOther(true);
+      }
+
+      // Check Firestore immutable device lock doc
+      try {
+        const lockSnap = await getDoc(doc(db, 'rachaoDeviceLocks', computedHash));
+        if (lockSnap.exists()) {
+          const lockOwner = String(lockSnap.data()?.ownerUid || '');
+          if (lockOwner && lockOwner !== uid) {
+            setDeviceLockedByOther(true);
+            await persistLocalDeviceTrialLock({
+              deviceHash: computedHash,
+              uid: lockOwner,
+              startedAtMs: timestampToMs(lockSnap.data()?.firstTrialAt) || Date.now(),
+            });
+          } else if (lockOwner === uid && !localLock) {
+            await persistLocalDeviceTrialLock({
+              deviceHash: computedHash,
+              uid,
+              startedAtMs: timestampToMs(lockSnap.data()?.firstTrialAt) || Date.now(),
+            });
+          }
+        }
+      } catch {
+        // Ignore single-doc lock lookup failure and rely on Firestore create rule enforcement
+      }
     } catch {
-      // Leave null on error; retry button available
+      // Leave null on error; user can retry
     } finally {
       setLoadingAccess(false);
     }
@@ -144,6 +206,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
   const isPaidUnlocked = Boolean(accessDoc?.unlocked);
   const isTrialActive = trialExpiresMs !== null && trialMsLeft > 0;
   const isTrialExpired = trialExpiresMs !== null && trialMsLeft <= 0 && !isPaidUnlocked;
+  const isBlockedByDevice = deviceLockedByOther && !isPaidUnlocked && !isAdmin;
   const canUseTool = isAdmin || isPaidUnlocked || isTrialActive;
 
   useEffect(() => {
@@ -154,23 +217,12 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
 
   const whatsappUnlockUrl = useMemo(() => {
     const msg = [
-      'Olá! Quero saber o valor para liberar o acesso completo da aba RACHÃO no AURA FUT.',
+      'Olá! Quero negociar o acesso pago da aba Rachão no Aura Fut.',
       `Usuário: ${userPublic.username || 'jogador'}`,
-      `Código de liberação: ${uid}`,
+      `Código: ${uid}`,
     ].join('\n');
     return `https://wa.me/?text=${encodeURIComponent(msg)}`;
   }, [uid, userPublic.username]);
-
-  const positionCounts = useMemo(() => {
-    const counts = { GOL: 0, DEF: 0, MEI: 0, ATA: 0 };
-    for (const p of players) {
-      if (p.position === 'GOL') counts.GOL += 1;
-      else if (p.position === 'ZAG' || p.position === 'LAT') counts.DEF += 1;
-      else if (p.position === 'MEI') counts.MEI += 1;
-      else counts.ATA += 1;
-    }
-    return counts;
-  }, [players]);
 
   const totalDrawnPlayers = useMemo(
     () => drawnTeams.reduce((sum, t) => sum + t.players.length, 0),
@@ -186,25 +238,80 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
   const isRevealing = totalDrawnPlayers > 0 && revealedCount < totalDrawnPlayers;
 
   async function handleStartTrial() {
-    if (!auth.currentUser) {
-      onToast('Entre com sua conta Google para ativar o teste grátis de 24h.');
+    const user = auth.currentUser;
+    if (!user) {
+      onToast('Entre com sua conta Google para testar por 1 hora.');
       return;
     }
+    if (!user.emailVerified) {
+      onToast('Confirme seu e-mail (ou entre com Google) para ativar o teste de 1 hora.');
+      return;
+    }
+    if (deviceLockedByOther) {
+      onToast('Este aparelho já usou o teste grátis de 1 hora em outra conta.');
+      return;
+    }
+
     setStartingTrial(true);
     try {
-      await setDoc(doc(db, 'rachaoAccess', uid), {
+      const hash = deviceHash || (await computeDeviceHash());
+      setDeviceHash(hash);
+
+      // Double-check local vault right before writing
+      const localLock = await readLocalDeviceTrialLock();
+      if (localLock && localLock.uid && localLock.uid !== uid) {
+        setDeviceLockedByOther(true);
+        onToast('Este aparelho já usou o teste grátis de 1 hora em outra conta.');
+        return;
+      }
+
+      // Check Firestore immutable device lock first for a clear message
+      const existingLock = await getDoc(doc(db, 'rachaoDeviceLocks', hash));
+      if (existingLock.exists()) {
+        const lockOwner = String(existingLock.data()?.ownerUid || '');
+        if (lockOwner && lockOwner !== uid) {
+          setDeviceLockedByOther(true);
+          await persistLocalDeviceTrialLock({
+            deviceHash: hash,
+            uid: lockOwner,
+            startedAtMs: timestampToMs(existingLock.data()?.firstTrialAt) || Date.now(),
+          });
+          onToast('Este aparelho já usou o teste grátis de 1 hora em outra conta.');
+          return;
+        }
+      }
+
+      // Atomic batch: create BOTH rachaoAccess/{uid} and immutable rachaoDeviceLocks/{deviceHash}
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'rachaoAccess', uid), {
         uid,
+        deviceHash: hash,
         trialStartedAt: serverTimestamp(),
         unlocked: false,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
+      batch.set(doc(db, 'rachaoDeviceLocks', hash), {
+        deviceHash: hash,
+        ownerUid: uid,
+        firstTrialAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
+      });
+      await batch.commit();
+
+      await persistLocalDeviceTrialLock({
+        deviceHash: hash,
+        uid,
+        startedAtMs: Date.now(),
+      });
       await fetchAccess();
       setNowMs(Date.now());
-      onToast('Teste grátis de 24h ativado! Bom rachão!');
+      onToast('Teste grátis de 1 hora ativado! Bom jogo.');
     } catch {
       await fetchAccess();
-      onToast('Não foi possível iniciar o teste agora. Tente novamente.');
+      onToast(
+        'Não foi possível ativar o teste agora. Se este aparelho já testou em outra conta, libere pelo WhatsApp.'
+      );
     } finally {
       setStartingTrial(false);
     }
@@ -217,12 +324,12 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
       setNowMs(Date.now());
       const snap = auth.currentUser ? await getDoc(doc(db, 'rachaoAccess', uid)) : null;
       if (snap?.exists() && (snap.data() as RachaoAccess).unlocked) {
-        onToast('Acesso completo confirmado! Bem-vindo ao Rachão.');
+        onToast('Acesso completo liberado! Bom rachão.');
       } else {
-        onToast('Ainda aguardando liberação. Se já pagou, aguarde a confirmação do admin.');
+        onToast('Aguardando liberação pelo administrador.');
       }
     } catch {
-      onToast('Erro ao verificar liberação. Tente novamente.');
+      onToast('Erro ao verificar acesso. Tente novamente.');
     } finally {
       setCheckingAccess(false);
     }
@@ -232,7 +339,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
     try {
       await navigator.clipboard.writeText(uid);
       setCopiedUid(true);
-      onToast('Código de liberação copiado!');
+      onToast('Código copiado!');
       window.setTimeout(() => setCopiedUid(false), 2200);
     } catch {
       onToast('Não foi possível copiar o código.');
@@ -243,11 +350,11 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
     e.preventDefault();
     const trimmed = playerName.trim();
     if (trimmed.length < 2) {
-      onToast('Digite o nome do jogador (mín. 2 letras).');
+      onToast('Digite o nome do amigo (mínimo 2 letras).');
       return;
     }
     if (players.length >= 60) {
-      onToast('Limite de 60 jogadores atingido.');
+      onToast('Limite de 60 jogadores.');
       return;
     }
     const next: RachaoPlayer = {
@@ -263,13 +370,13 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
   function handleImportBulk() {
     const parsed = parseBulkRachaoPlayers(bulkText);
     if (parsed.length === 0) {
-      onToast('Cole pelo menos um nome válido (um por linha).');
+      onToast('Cole um nome por linha.');
       return;
     }
     setPlayers((prev) => [...prev, ...parsed].slice(0, 60));
     setBulkText('');
     setInputMode('single');
-    onToast(`${parsed.length} ${parsed.length === 1 ? 'jogador adicionado' : 'jogadores adicionados'}!`);
+    onToast(`${parsed.length} ${parsed.length === 1 ? 'amigo adicionado' : 'amigos adicionados'}!`);
   }
 
   function handleRemovePlayer(id: string) {
@@ -310,6 +417,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
     setQueueOrder([]);
     setRevealedCount(0);
     setActiveWildcard(null);
+    setStartingTeamName(null);
     setHistorySavedThisDraw(false);
     onToast('Lista limpa.');
   }
@@ -317,7 +425,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
   function startBlindReveal(totalCount: number) {
     if (revealTimerRef.current !== null) window.clearInterval(revealTimerRef.current);
     setRevealedCount(0);
-    const stepMs = totalCount > 16 ? 150 : 230;
+    const stepMs = totalCount > 16 ? 120 : 190;
     let current = 0;
     revealTimerRef.current = window.setInterval(() => {
       current += 1;
@@ -339,13 +447,14 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
     setRevealedCount(totalDrawnPlayers);
   }
 
-  function handleDrawTeams(blindReveal = true) {
+  function handleDrawTeams() {
     if (players.length < teamCount * 2) {
-      onToast(`Adicione pelo menos ${teamCount * 2} jogadores para sortear ${teamCount} times.`);
+      onToast(`Coloque pelo menos ${teamCount * 2} nomes para formar ${teamCount} times.`);
       return;
     }
     setIsShuffling(true);
     setSwapSource(null);
+    setStartingTeamName(null);
     setHistorySavedThisDraw(false);
     window.setTimeout(() => {
       const result = drawZeroEgoTeams(players, teamCount, {
@@ -360,25 +469,37 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
       setIsShuffling(false);
 
       const count = result.reduce((s, t) => s + t.players.length, 0);
-      if (blindReveal) {
-        startBlindReveal(count);
-      } else {
-        setRevealedCount(count);
-      }
-    }, 200);
+      startBlindReveal(count);
+    }, 180);
+  }
+
+  function handleCoinToss() {
+    if (drawnTeams.length < 2 || coinSpinning) return;
+    setCoinSpinning(true);
+    setStartingTeamName(null);
+    const firstPool =
+      drawnTeams.length >= 3 && queueOrder.length >= 2
+        ? [drawnTeams[queueOrder[0]], drawnTeams[queueOrder[1]]]
+        : [drawnTeams[0], drawnTeams[1]];
+    window.setTimeout(() => {
+      const winner = firstPool[Math.floor(Math.random() * firstPool.length)];
+      setStartingTeamName(winner.name);
+      setCoinSpinning(false);
+      onToast(`${winner.name} começa com a bola!`);
+    }, 550);
   }
 
   function handleSaveDrawToMemory() {
     if (drawnTeams.length === 0 || historySavedThisDraw) return;
     setPairHistory((prev) => recordDrawnTeamsHistory(prev, drawnTeams));
     setHistorySavedThisDraw(true);
-    onToast('Salvo! No próximo rachão o app evita repetir essas mesmas duplas.');
+    onToast('Jogo salvo! Na próxima o app evita repetir as mesmas duplas.');
   }
 
   function handleResetMemory() {
     setPairHistory({});
     setHistorySavedThisDraw(false);
-    onToast('Memória anti-panelinha zerada.');
+    onToast('Memória zerada.');
   }
 
   function handleBlindRebalance() {
@@ -387,12 +508,12 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
     const idxB = drawnTeams.length >= 3 && queueOrder.length >= 2 ? queueOrder[1] : 1;
     const result = rebalanceSwapBetweenTeams(drawnTeams, idxA, idxB, lockedByPlayerId);
     if (!result) {
-      onToast('Precisa ter jogadores destravados nos dois times para trocar.');
+      onToast('Destrave pelo menos um jogador em cada time.');
       return;
     }
     setDrawnTeams(result.teams);
     setHistorySavedThisDraw(false);
-    onToast(`Troca justa na mesma posição: ${result.swapped[0]} ⇄ ${result.swapped[1]}!`);
+    onToast(`Trocados: ${result.swapped[0]} ⇄ ${result.swapped[1]}`);
   }
 
   function toggleLockPlayer(playerId: string, teamIdx: number) {
@@ -451,7 +572,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
 
     setSwapSource(null);
     setHistorySavedThisDraw(false);
-    onToast('Jogadores trocados!');
+    onToast('Troca feita!');
   }
 
   function handleQueueWinner(winnerSlot: 0 | 1) {
@@ -463,6 +584,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
       next.push(loser);
       return next;
     });
+    setStartingTeamName(null);
   }
 
   async function handleCopyTeams() {
@@ -472,14 +594,13 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
         formatTeamsForWhatsapp(drawnTeams, showVests, activeWildcard)
       );
       setCopiedTeams(true);
-      onToast('Times copiados! Cole no grupo do WhatsApp.');
+      onToast('Copiado! Agora é só colar no WhatsApp.');
       window.setTimeout(() => setCopiedTeams(false), 2200);
     } catch {
-      onToast('Não foi possível copiar os times.');
+      onToast('Não foi possível copiar.');
     }
   }
 
-  // Assign each drawn player a global reveal index (alternating across teams for dramatic draft feel!)
   const revealIndexMap = useMemo(() => {
     const map: Record<string, number> = {};
     const maxLen = Math.max(0, ...drawnTeams.map((t) => t.players.length));
@@ -496,8 +617,11 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
     return map;
   }, [drawnTeams]);
 
+  const minPlayersNeeded = teamCount * 2;
+
   return (
-    <div className="space-y-4 max-w-4xl mx-auto">
+    <div className="space-y-3.5 max-w-4xl mx-auto">
+      {/* Compact Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
@@ -510,7 +634,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
 
         {canUseTool && (
           <div
-            className={`min-h-[34px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 tabular-nums ${
+            className={`min-h-[34px] px-3 rounded-xl border text-xs font-semibold inline-flex items-center gap-1.5 tabular-nums ${
               isAdmin || isPaidUnlocked
                 ? 'bg-[#10B981]/15 border-[#10B981]/40 text-[#10B981]'
                 : 'bg-[#F5B700]/15 border-[#F5B700]/45 text-[#F5B700]'
@@ -519,101 +643,83 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
             {isAdmin ? (
               <>
                 <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                <span>Acesso Admin</span>
+                <span>Admin</span>
               </>
             ) : isPaidUnlocked ? (
               <>
                 <LockOpen className="w-3.5 h-3.5 shrink-0" />
-                <span>Acesso liberado</span>
+                <span>Liberado</span>
               </>
             ) : (
               <>
                 <Clock className="w-3.5 h-3.5 shrink-0" />
-                <span>Teste grátis: {formatRemainingTrial(trialMsLeft)}</span>
+                <span>Teste: {formatRemainingTrial(trialMsLeft)}</span>
               </>
             )}
           </div>
         )}
       </div>
 
-      {/* Header */}
-      <div className="space-y-1">
-        <h1 className="font-display text-[30px] sm:text-4xl font-extrabold tracking-wide leading-tight text-[#F8FAFC] flex items-center gap-2.5">
-          <span>RACHÃO</span>
-          {!canUseTool && <Lock className="w-6 h-6 text-[#F5B700] shrink-0" />}
+      {/* Simple Sentence-Case Title */}
+      <div className="space-y-0.5">
+        <h1 className="font-display text-[30px] sm:text-4xl font-bold tracking-wide leading-tight text-[#F8FAFC] flex items-center gap-2">
+          <span>Rachão</span>
+          {!canUseTool && <Lock className="w-5 h-5 text-[#F5B700] shrink-0" />}
         </h1>
         <p className="text-xs sm:text-sm text-[#94A3B8]">
-          Sem nota, sem julgar amigo e sem panelinha: sorteio às cegas que mistura posições, energia de jogo e histórico das últimas partidas.
+          Sem papel e sem confusão: coloque os nomes dos amigos e sorteie em segundos.
         </p>
       </div>
 
       {loadingAccess ? (
-        <div className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-8 text-center">
-          <p className="text-sm text-[#94A3B8]">Verificando acesso ao Rachão...</p>
+        <div className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-6 text-center">
+          <p className="text-sm text-[#94A3B8]">Carregando Rachão...</p>
         </div>
       ) : !canUseTool ? (
-        /* PAYWALL / 24H FREE TRIAL GATE */
-        <section className="relative rounded-2xl overflow-hidden bg-[#151B26] border border-[#F5B700]/45 p-5 sm:p-8 space-y-6">
-          <div className="space-y-2.5 max-w-xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#F5B700] flex items-center gap-1.5">
-              {isTrialExpired ? (
-                <>
-                  <Lock className="w-3.5 h-3.5" />
-                  Acesso bloqueado · Teste encerrado
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-3.5 h-3.5" />
-                  Área exclusiva · Teste grátis 24h
-                </>
-              )}
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#F8FAFC] leading-tight">
-              {isTrialExpired
-                ? 'Seu teste grátis de 24h encerrou'
-                : 'O primeiro sorteio sem nota e sem panelinha'}
+        /* COMPACT PAYWALL / 1-HOUR DEVICE-LOCKED TRIAL */
+        <section className="rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-4 sm:p-6 space-y-4">
+          <div className="space-y-1.5">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F8FAFC] leading-tight">
+              {isBlockedByDevice
+                ? 'Teste já usado neste aparelho'
+                : isTrialExpired
+                ? 'Seu teste de 1 hora acabou'
+                : 'Sorteie o futebol do fim de semana'}
             </h2>
             <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
-              {isTrialExpired
-                ? 'Para continuar usando o sorteador Anti-Panelinha do RACHÃO, solicite a liberação chamando no WhatsApp. O valor é informado diretamente no atendimento.'
-                : 'Experimente gratuitamente por 24 horas completas. Ninguém dá nota para o amigo: o app equilibra posições, estilo de resenha e impede times repetidos. Depois do teste, a liberação é feita pelo WhatsApp.'}
+              {isBlockedByDevice
+                ? 'Cada aparelho tem direito a 1 hora grátis uma única vez. Para liberar o acesso completo do Rachão, fale com a gente no WhatsApp.'
+                : isTrialExpired
+                ? 'Para continuar usando o Rachão nos próximos jogos, libere seu acesso pelo WhatsApp.'
+                : 'Teste grátis por 1 hora (1 vez por aparelho). Depois, a liberação é feita diretamente pelo WhatsApp.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-3.5 space-y-1">
-              <History className="w-4 h-4 text-[#F5B700]" />
-              <p className="text-xs font-bold text-[#F8FAFC]">Memória Anti-Panelinha</p>
-              <p className="text-[11px] text-[#94A3B8]">
-                Aprende quem já jogou junto para evitar o mesmo time dominante toda semana.
-              </p>
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-2.5 sm:p-3">
+              <p className="text-xs sm:text-sm font-bold text-[#F5B700]">1. Nomes</p>
+              <p className="text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Digite ou cole</p>
             </div>
-            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-3.5 space-y-1">
-              <Users className="w-4 h-4 text-[#10B981]" />
-              <p className="text-xs font-bold text-[#F8FAFC]">Zero nota, zero ego</p>
-              <p className="text-[11px] text-[#94A3B8]">
-                Ninguém é rotulado como fraco: todo mundo entra por posição e energia de jogo.
-              </p>
+            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-2.5 sm:p-3">
+              <p className="text-xs sm:text-sm font-bold text-[#10B981]">2. Sortear</p>
+              <p className="text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Em 1 toque</p>
             </div>
-            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-3.5 space-y-1">
-              <Dices className="w-4 h-4 text-[#F5B700]" />
-              <p className="text-xs font-bold text-[#F8FAFC]">Cartas às cegas + Curinga</p>
-              <p className="text-[11px] text-[#94A3B8]">
-                Revelação emocionante nome por nome, troca justa após o jogo e fila Rei da Quadra.
-              </p>
+            <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-2.5 sm:p-3">
+              <p className="text-xs sm:text-sm font-bold text-[#F8FAFC]">3. Jogar</p>
+              <p className="text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Mande no grupo</p>
             </div>
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2.5">
-            {!isTrialExpired && (
+            {!isTrialExpired && !isBlockedByDevice && (
               <button
                 type="button"
                 disabled={startingTrial}
                 onClick={handleStartTrial}
-                className="flex-1 min-h-[48px] px-5 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] active:scale-[0.98] text-[#0B0E14] font-extrabold text-sm inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
+                className="flex-1 min-h-[48px] px-5 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] active:scale-[0.98] text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-60"
               >
                 <Shuffle className="w-4 h-4 shrink-0" />
-                {startingTrial ? 'Ativando teste...' : 'Ativar teste grátis de 24h'}
+                {startingTrial ? 'Ativando...' : 'Testar grátis por 1 hora'}
               </button>
             )}
 
@@ -621,19 +727,19 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
               href={whatsappUnlockUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 min-h-[48px] px-5 rounded-xl bg-[#10B981] hover:bg-[#059669] active:scale-[0.98] text-[#0B0E14] font-extrabold text-sm inline-flex items-center justify-center gap-2 transition-all text-center"
+              className="flex-1 min-h-[48px] px-5 rounded-xl bg-[#10B981] hover:bg-[#059669] active:scale-[0.98] text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 transition-all text-center"
             >
               <MessageCircle className="w-4 h-4 shrink-0" />
-              {isTrialExpired
-                ? 'Liberar acesso no WhatsApp'
-                : 'Consultar valor no WhatsApp'}
+              {isTrialExpired || isBlockedByDevice
+                ? 'Liberar pelo WhatsApp'
+                : 'Negociar pelo WhatsApp'}
             </a>
           </div>
 
           <div className="pt-3 border-t border-[#232B3A] flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
               <span className="text-[#94A3B8] shrink-0">Seu código:</span>
-              <code className="font-mono text-[11px] px-2 py-1 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-[#F5B700] truncate max-w-[160px] min-[400px]:max-w-[200px] sm:max-w-[260px]">
+              <code className="font-mono text-[11px] px-2 py-1 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-[#F5B700] truncate max-w-[155px] min-[400px]:max-w-[210px] sm:max-w-[260px]">
                 {uid}
               </code>
               <button
@@ -641,46 +747,50 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
                 onClick={handleCopyUid}
                 className="min-h-[34px] px-2.5 rounded-lg bg-[#0B0E14] border border-[#232B3A] hover:border-[#F5B700]/50 text-[#F8FAFC] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer shrink-0"
               >
-                {copiedUid ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedUid ? (
+                  <Check className="w-3.5 h-3.5 text-[#10B981]" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
                 {copiedUid ? 'Copiado' : 'Copiar'}
               </button>
             </div>
 
-            {isTrialExpired && (
+            {(isTrialExpired || isBlockedByDevice) && (
               <button
                 type="button"
                 disabled={checkingAccess}
                 onClick={handleRecheckAccess}
-                className="min-h-[34px] px-3 rounded-lg text-[11px] font-semibold text-[#F5B700] hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                className="min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold text-[#F5B700] hover:underline inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${checkingAccess ? 'animate-spin' : ''}`} />
-                Já fui liberado — verificar
+                Já liberei
               </button>
             )}
           </div>
         </section>
       ) : (
-        /* UNLOCKED ZERO-EGO SMART RACHAO TOOL */
-        <div className="space-y-4">
-          {/* Input Card */}
-          <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="grid grid-cols-2 p-1 rounded-xl bg-[#0B0E14] border border-[#232B3A]">
+        /* ULTRA-SIMPLE 3-STEP RACHAO TOOL */
+        <div className="space-y-3">
+          {/* STEP 1: Add friends */}
+          <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="grid grid-cols-2 p-0.5 rounded-xl bg-[#0B0E14] border border-[#232B3A]">
                 <button
                   type="button"
                   onClick={() => setInputMode('single')}
-                  className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     inputMode === 'single'
                       ? 'bg-[#F5B700] text-[#0B0E14]'
                       : 'text-[#94A3B8] hover:text-[#F8FAFC]'
                   }`}
                 >
-                  Adicionar um
+                  Adicionar
                 </button>
                 <button
                   type="button"
                   onClick={() => setInputMode('bulk')}
-                  className={`min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`min-h-[34px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
                     inputMode === 'bulk'
                       ? 'bg-[#F5B700] text-[#0B0E14]'
                       : 'text-[#94A3B8] hover:text-[#F8FAFC]'
@@ -691,33 +801,34 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
               </div>
 
               <span className="text-xs font-mono tabular-nums text-[#94A3B8]">
-                <strong className="text-[#F8FAFC]">{players.length}</strong> na resenha
+                <strong className="text-[#F8FAFC]">{players.length}</strong>{' '}
+                {players.length === 1 ? 'amigo' : 'amigos'}
               </span>
             </div>
 
             {inputMode === 'single' ? (
-              <form onSubmit={handleAddSinglePlayer} className="space-y-3">
-                <div className="flex flex-col sm:flex-row gap-2">
+              <form onSubmit={handleAddSinglePlayer} className="space-y-2.5">
+                <div className="flex gap-2">
                   <input
                     type="text"
                     maxLength={32}
                     value={playerName}
                     onChange={(e) => setPlayerName(e.target.value)}
-                    placeholder="Nome do amigo (ex.: Gabriel)"
-                    className="flex-1 min-h-[46px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-[16px] sm:text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none focus:border-[#F5B700]"
+                    placeholder="Nome do amigo"
+                    className="flex-1 min-w-0 min-h-[46px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-[16px] sm:text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none focus:border-[#F5B700]"
                   />
                   <button
                     type="submit"
-                    className="min-h-[46px] px-5 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] text-[#0B0E14] font-extrabold text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                    aria-label="Adicionar amigo"
+                    className="min-h-[46px] px-4 sm:px-5 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
                   >
                     <Plus className="w-4 h-4" />
-                    Adicionar
+                    <span className="hidden min-[380px]:inline">Colocar</span>
                   </button>
                 </div>
 
-                {/* Position selector */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-semibold text-[#94A3B8] mr-1">Posição:</span>
+                {/* 5 compact position buttons */}
+                <div className="grid grid-cols-5 gap-1.5">
                   {RACHAO_POSITIONS.map((pos) => {
                     const active = playerPos === pos;
                     return (
@@ -726,133 +837,100 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
                         type="button"
                         onClick={() => setPlayerPos(pos)}
                         title={RACHAO_POSITION_META[pos].label}
-                        className={`min-h-[38px] px-3 rounded-xl border text-xs font-extrabold tracking-wide transition-colors cursor-pointer ${
+                        className={`min-h-[38px] rounded-xl border text-xs font-bold transition-colors cursor-pointer ${
                           active
                             ? 'bg-[#10B981] border-[#10B981] text-[#0B0E14]'
                             : 'bg-[#0B0E14] border-[#232B3A] text-[#CBD5E1] hover:border-[#F5B700]/50'
                         }`}
                       >
-                        {pos}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Optional zero-ego game energy / vibe (NOT skill!) */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] text-[#94A3B8] mr-1">
-                    Jeito de jogar (opcional, sem nota):
-                  </span>
-                  {RACHAO_VIBES.map((vibe) => {
-                    const active = playerVibe === vibe;
-                    return (
-                      <button
-                        key={vibe}
-                        type="button"
-                        onClick={() => setPlayerVibe(active ? undefined : vibe)}
-                        title={RACHAO_VIBE_META[vibe].desc}
-                        className={`min-h-[34px] px-2.5 rounded-xl border text-[11px] font-semibold transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#F5B700]/20 border-[#F5B700]/60 text-[#F5B700]'
-                            : 'bg-[#0B0E14] border-[#232B3A] text-[#94A3B8] hover:text-[#F8FAFC]'
-                        }`}
-                      >
-                        {RACHAO_VIBE_META[vibe].label}
+                        {POSITION_SHORT_LABEL[pos]}
                       </button>
                     );
                   })}
                 </div>
               </form>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 <textarea
-                  rows={5}
+                  rows={4}
                   value={bulkText}
                   onChange={(e) => setBulkText(e.target.value)}
-                  placeholder={`Cole a lista do WhatsApp (um amigo por linha):\n1. João - ATA\n2. Pedro GOL\n3. Lucas, ZAG\n4. Mateus MEI`}
-                  className="w-full p-3.5 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-[16px] sm:text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none focus:border-[#F5B700] resize-none"
+                  placeholder={'Um nome por linha:\nJoão Gol\nPedro Zag\nLucas Mei\nMateus Ata'}
+                  className="w-full p-3 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-[16px] sm:text-sm text-[#F8FAFC] placeholder:text-[#64748B] focus:outline-none focus:border-[#F5B700] resize-none"
                 />
                 <button
                   type="button"
                   onClick={handleImportBulk}
-                  className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0B0E14] font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] px-5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0B0E14] font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <ClipboardPaste className="w-4 h-4" />
-                  Importar jogadores
+                  Colocar todos na lista
                 </button>
               </div>
             )}
 
-            {/* Roster preview */}
+            {/* Compact player list chips */}
             {players.length > 0 && (
-              <div className="pt-3 border-t border-[#232B3A] space-y-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
-                  <span className="tabular-nums">
-                    {positionCounts.GOL} GOL · {positionCounts.DEF} DEF · {positionCounts.MEI} MEI ·{' '}
-                    {positionCounts.ATA} ATA
-                  </span>
+              <div className="pt-2.5 border-t border-[#232B3A] space-y-2">
+                <div className="flex flex-wrap gap-1.5 max-h-[168px] overflow-y-auto scroll-touch pr-0.5">
+                  {players.map((p) => (
+                    <span
+                      key={p.id}
+                      className="inline-flex items-center gap-1 pl-1.5 pr-1 py-1 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-xs"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleCyclePosition(p.id)}
+                        title="Toque para mudar posição"
+                        className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md cursor-pointer ${
+                          p.position === 'GOL'
+                            ? 'bg-[#F5B700]/20 text-[#F5B700]'
+                            : 'bg-[#10B981]/15 text-[#10B981]'
+                        }`}
+                      >
+                        {POSITION_SHORT_LABEL[p.position]}
+                      </button>
+                      <span className="font-medium text-[#F8FAFC] max-w-[116px] truncate">
+                        {p.name}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemovePlayer(p.id)}
+                        aria-label={`Remover ${p.name}`}
+                        className="h-6 w-6 rounded-md inline-flex items-center justify-center text-[#94A3B8] hover:text-[#EF4444] cursor-pointer"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] text-[#94A3B8]">
+                  <span>Toque na posição para trocar</span>
                   <button
                     type="button"
                     onClick={handleClearAll}
                     className="text-[#EF4444] hover:underline font-semibold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Trash2 className="w-3 h-3" />
-                    Limpar lista
+                    Limpar
                   </button>
-                </div>
-
-                <div className="flex flex-wrap gap-1.5 max-h-[200px] overflow-y-auto scroll-touch pr-1">
-                  {players.map((p) => (
-                    <span
-                      key={p.id}
-                      className="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-xs"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => handleCyclePosition(p.id)}
-                        title="Toque para trocar posição"
-                        className={`font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded-md cursor-pointer ${
-                          p.position === 'GOL'
-                            ? 'bg-[#F5B700]/20 text-[#F5B700]'
-                            : 'bg-[#10B981]/15 text-[#10B981]'
-                        }`}
-                      >
-                        {p.position}
-                      </button>
-                      <span className="font-medium text-[#F8FAFC] max-w-[120px] truncate">
-                        {p.name}
-                      </span>
-                      {p.vibe && (
-                        <span className="text-[10px] text-[#F5B700]/80 hidden sm:inline">
-                          · {RACHAO_VIBE_META[p.vibe].label}
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => handleRemovePlayer(p.id)}
-                        aria-label={`Remover ${p.name}`}
-                        className="h-5 w-5 rounded-md inline-flex items-center justify-center text-[#94A3B8] hover:text-[#EF4444] cursor-pointer"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                    </span>
-                  ))}
                 </div>
               </div>
             )}
           </section>
 
-          {/* Draw Settings & Primary Action */}
-          <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-[#94A3B8]">Times:</span>
+          {/* STEP 2: Teams count + BIG Draw button + optional drawer */}
+          <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-semibold text-[#94A3B8] mr-1">Times:</span>
                 {([2, 3, 4] as const).map((cnt) => (
                   <button
                     key={cnt}
                     type="button"
                     onClick={() => setTeamCount(cnt)}
-                    className={`h-10 w-10 rounded-xl border text-sm font-extrabold cursor-pointer transition-colors ${
+                    className={`h-10 w-10 rounded-xl border text-sm font-bold cursor-pointer transition-colors ${
                       teamCount === cnt
                         ? 'bg-[#F5B700] border-[#F5B700] text-[#0B0E14]'
                         : 'bg-[#0B0E14] border-[#232B3A] text-[#F8FAFC] hover:border-[#F5B700]/50'
@@ -863,204 +941,236 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setAntiPanelinha((v) => !v)}
-                  className={`min-h-[36px] px-2.5 rounded-xl border text-[11px] font-bold cursor-pointer transition-colors ${
-                    antiPanelinha
-                      ? 'bg-[#10B981]/15 border-[#10B981]/45 text-[#10B981]'
-                      : 'bg-[#0B0E14] border-[#232B3A] text-[#94A3B8]'
-                  }`}
-                >
-                  Anti-panelinha
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setBalancePositions((v) => !v)}
-                  className={`min-h-[36px] px-2.5 rounded-xl border text-[11px] font-bold cursor-pointer transition-colors ${
-                    balancePositions
-                      ? 'bg-[#10B981]/15 border-[#10B981]/45 text-[#10B981]'
-                      : 'bg-[#0B0E14] border-[#232B3A] text-[#94A3B8]'
-                  }`}
-                >
-                  Posições iguais
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowVests((v) => !v)}
-                  className={`min-h-[36px] px-2.5 rounded-xl border text-[11px] font-bold cursor-pointer transition-colors ${
-                    showVests
-                      ? 'bg-[#F5B700]/15 border-[#F5B700]/45 text-[#F5B700]'
-                      : 'bg-[#0B0E14] border-[#232B3A] text-[#94A3B8]'
-                  }`}
-                >
-                  Coletes
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWildcardEnabled((v) => !v)}
-                  className={`min-h-[36px] px-2.5 rounded-xl border text-[11px] font-bold cursor-pointer transition-colors ${
-                    wildcardEnabled
-                      ? 'bg-[#F5B700]/15 border-[#F5B700]/45 text-[#F5B700]'
-                      : 'bg-[#0B0E14] border-[#232B3A] text-[#94A3B8]'
-                  }`}
-                >
-                  Carta Curinga
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowOptions((v) => !v)}
+                className="min-h-[38px] px-3 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#F5B700]/45 text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#F5B700]" />
+                <span>Mais opções</span>
+                {showOptions ? (
+                  <ChevronUp className="w-3.5 h-3.5" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5" />
+                )}
+              </button>
             </div>
+
+            {showOptions && (
+              <div className="pt-2.5 border-t border-[#232B3A] space-y-2.5">
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setAntiPanelinha((v) => !v)}
+                    className={`min-h-[36px] px-3 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                      antiPanelinha
+                        ? 'bg-[#10B981]/15 border-[#10B981]/45 text-[#10B981]'
+                        : 'bg-[#0B0E14] border-[#232B3A] text-[#94A3B8]'
+                    }`}
+                  >
+                    Evitar times repetidos
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBalancePositions((v) => !v)}
+                    className={`min-h-[36px] px-3 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                      balancePositions
+                        ? 'bg-[#10B981]/15 border-[#10B981]/45 text-[#10B981]'
+                        : 'bg-[#0B0E14] border-[#232B3A] text-[#94A3B8]'
+                    }`}
+                  >
+                    Separar posições
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowVests((v) => !v)}
+                    className={`min-h-[36px] px-3 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                      showVests
+                        ? 'bg-[#F5B700]/15 border-[#F5B700]/45 text-[#F5B700]'
+                        : 'bg-[#0B0E14] border-[#232B3A] text-[#94A3B8]'
+                    }`}
+                  >
+                    Mostrar coletes
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWildcardEnabled((v) => !v)}
+                    className={`min-h-[36px] px-3 rounded-xl border text-xs font-semibold cursor-pointer transition-colors ${
+                      wildcardEnabled
+                        ? 'bg-[#F5B700]/15 border-[#F5B700]/45 text-[#F5B700]'
+                        : 'bg-[#0B0E14] border-[#232B3A] text-[#94A3B8]'
+                    }`}
+                  >
+                    Desafio do dia
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] text-[#94A3B8] mr-1">Jeito de jogar (opcional):</span>
+                  {RACHAO_VIBES.map((vibe) => {
+                    const active = playerVibe === vibe;
+                    return (
+                      <button
+                        key={vibe}
+                        type="button"
+                        onClick={() => setPlayerVibe(active ? undefined : vibe)}
+                        title={RACHAO_VIBE_META[vibe].desc}
+                        className={`min-h-[32px] px-2.5 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#F5B700]/20 border-[#F5B700]/60 text-[#F5B700]'
+                            : 'bg-[#0B0E14] border-[#232B3A] text-[#94A3B8] hover:text-[#F8FAFC]'
+                        }`}
+                      >
+                        {RACHAO_VIBE_META[vibe].label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             <div className="flex flex-col sm:flex-row gap-2">
               <button
                 type="button"
-                onClick={() => handleDrawTeams(true)}
-                className="flex-1 min-h-[50px] px-5 rounded-xl bg-gradient-to-r from-[#F5B700] via-[#FDE68A] to-[#F5B700] text-[#0B0E14] font-extrabold text-sm sm:text-base inline-flex items-center justify-center gap-2 active:scale-[0.99] transition-transform cursor-pointer shadow-[0_6px_22px_rgba(245,183,0,0.26)]"
+                onClick={handleDrawTeams}
+                className="flex-1 min-h-[50px] px-5 rounded-xl bg-gradient-to-r from-[#F5B700] via-[#FDE68A] to-[#F5B700] text-[#0B0E14] font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 active:scale-[0.99] transition-transform cursor-pointer shadow-[0_6px_22px_rgba(245,183,0,0.22)]"
               >
                 <Shuffle className={`w-5 h-5 ${isShuffling ? 'animate-spin' : ''}`} />
-                {drawnTeams.length > 0 ? 'Sortear no modo resenha' : 'Sortear times às cegas'}
+                {players.length < minPlayersNeeded
+                  ? `Faltam ${minPlayersNeeded - players.length} para sortear`
+                  : drawnTeams.length > 0
+                  ? 'Sortear de novo'
+                  : 'Sortear times'}
               </button>
               {isRevealing && (
                 <button
                   type="button"
                   onClick={revealAllNow}
-                  className="min-h-[50px] px-4 rounded-xl bg-[#0B0E14] border border-[#F5B700]/50 text-[#F5B700] font-bold text-xs sm:text-sm whitespace-nowrap cursor-pointer"
+                  className="min-h-[50px] px-4 rounded-xl bg-[#0B0E14] border border-[#F5B700]/50 text-[#F5B700] font-semibold text-xs sm:text-sm whitespace-nowrap cursor-pointer"
                 >
-                  Mostrar tudo agora
+                  Ver todos
                 </button>
               )}
             </div>
           </section>
 
-          {/* Drawn Teams Result */}
+          {/* STEP 3: Drawn Teams Result */}
           {drawnTeams.length > 0 && (
-            <section className="space-y-4">
-              {/* Wildcard fun twist */}
-              {activeWildcard && (
-                <div className="rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-3.5 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <Dices className="w-5 h-5 text-[#F5B700] shrink-0" />
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#F5B700]">
-                        Carta Curinga da Resenha
-                      </p>
-                      <p className="text-xs sm:text-sm font-bold text-[#F8FAFC]">
-                        {activeWildcard}
-                      </p>
-                    </div>
-                  </div>
+            <section className="space-y-3">
+              {/* Quick Actions Bar */}
+              <div className="rounded-2xl bg-[#151B26] border border-[#F5B700]/35 p-3.5 space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(
+                      formatTeamsForWhatsapp(drawnTeams, showVests, activeWildcard)
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 sm:flex-none min-h-[42px] px-4 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0B0E14] text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+                  >
+                    <MessageCircle className="w-4 h-4 shrink-0" />
+                    Enviar no WhatsApp
+                  </a>
+
                   <button
                     type="button"
-                    onClick={() => setActiveWildcard(pickRandomWildcard(activeWildcard))}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-[11px] font-semibold text-[#F5B700] shrink-0 cursor-pointer"
+                    onClick={handleCopyTeams}
+                    className="min-h-[42px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#F5B700]/50 text-xs font-semibold text-[#F8FAFC] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
-                    Outra
+                    {copiedTeams ? (
+                      <Check className="w-4 h-4 text-[#10B981]" />
+                    ) : (
+                      <Copy className="w-4 h-4 text-[#F5B700]" />
+                    )}
+                    {copiedTeams ? 'Copiado' : 'Copiar'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleCoinToss}
+                    disabled={coinSpinning}
+                    className="min-h-[42px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#F5B700]/45 hover:bg-[#F5B700]/10 text-xs font-semibold text-[#F5B700] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer disabled:opacity-60"
+                  >
+                    <Coins className={`w-4 h-4 ${coinSpinning ? 'animate-spin' : ''}`} />
+                    Quem começa?
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleBlindRebalance}
+                    className="min-h-[42px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#F5B700]/50 text-xs font-semibold text-[#CBD5E1] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <ArrowLeftRight className="w-4 h-4 text-[#F5B700]" />
+                    Trocar 1 dupla
                   </button>
                 </div>
-              )}
 
-              {/* Anti-Panelinha Freshness Bar + Actions */}
-              <div className="rounded-2xl bg-[#151B26] border border-[#F5B700]/35 p-4 space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="space-y-1.5 flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-bold text-[#F8FAFC] flex items-center gap-1.5">
-                        <History className="w-3.5 h-3.5 text-[#10B981]" />
-                        Combinação anti-panelinha
-                      </span>
-                      <span className="font-mono font-extrabold text-[#10B981] tabular-nums">
-                        {freshness.percent}% inédita
-                      </span>
-                    </div>
-                    <div className="h-2 w-full rounded-full bg-[#0B0E14] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-gradient-to-r from-[#F5B700] to-[#10B981] transition-all duration-500"
-                        style={{ width: `${freshness.percent}%` }}
-                      />
-                    </div>
-                    <p className="text-[11px] text-[#94A3B8]">
-                      {swapSource
-                        ? 'Toque em outro jogador de outro time para trocar de lugar.'
-                        : historyPairsCount === 0
-                        ? 'Confirme o jogo para o app aprender e evitar times repetidos na próxima.'
-                        : `${freshness.repeatedPairs} de ${freshness.totalPairs} duplas já jogaram juntas antes.`}
-                    </p>
+                {startingTeamName && (
+                  <div className="rounded-xl bg-[#F5B700]/15 border border-[#F5B700]/45 px-3 py-2 text-xs font-semibold text-[#F5B700] flex items-center gap-2">
+                    <Coins className="w-4 h-4 shrink-0" />
+                    <span>
+                      Saída de bola: <strong className="text-[#F8FAFC]">{startingTeamName}</strong>
+                    </span>
                   </div>
+                )}
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {activeWildcard && (
+                  <div className="rounded-xl bg-[#0B0E14] border border-[#F5B700]/35 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                    <span className="flex items-center gap-2 min-w-0 text-[#F8FAFC]">
+                      <Dices className="w-4 h-4 text-[#F5B700] shrink-0" />
+                      <span className="truncate">{activeWildcard}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setActiveWildcard(pickRandomWildcard(activeWildcard))}
+                      className="text-[11px] font-semibold text-[#F5B700] hover:underline shrink-0 cursor-pointer"
+                    >
+                      Outro
+                    </button>
+                  </div>
+                )}
+
+                <div className="pt-2 border-t border-[#232B3A] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#94A3B8]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <History className="w-3.5 h-3.5 text-[#10B981]" />
+                    {swapSource
+                      ? 'Toque em outro amigo para trocar.'
+                      : `${freshness.percent}% diferente dos jogos salvos`}
+                  </span>
+                  <div className="flex items-center gap-3">
                     <button
                       type="button"
                       disabled={historySavedThisDraw}
                       onClick={handleSaveDrawToMemory}
-                      className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                      className={`font-semibold cursor-pointer ${
                         historySavedThisDraw
-                          ? 'bg-[#10B981]/15 border-[#10B981]/45 text-[#10B981] cursor-default'
-                          : 'bg-[#F5B700] border-[#F5B700] text-[#0B0E14] hover:bg-[#D9A300] cursor-pointer'
+                          ? 'text-[#10B981] cursor-default'
+                          : 'text-[#F5B700] hover:underline'
                       }`}
                     >
-                      <Check className="w-4 h-4" />
-                      {historySavedThisDraw ? 'Salvo na memória' : 'Confirmar jogo'}
+                      {historySavedThisDraw ? 'Jogo salvo' : 'Salvar jogo'}
                     </button>
-
-                    <button
-                      type="button"
-                      onClick={handleBlindRebalance}
-                      title="Troca 1 dupla da mesma posição para equilibrar o próximo jogo sem julgar ninguém"
-                      className="min-h-[40px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#F5B700]/40 hover:bg-[#F5B700]/10 text-xs font-bold text-[#F5B700] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-                    >
-                      <ArrowLeftRight className="w-3.5 h-3.5" />
-                      Trocar 1 dupla justa
-                    </button>
+                    {historyPairsCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleResetMemory}
+                        className="text-[#94A3B8] hover:text-[#EF4444] font-semibold cursor-pointer"
+                      >
+                        Zerar
+                      </button>
+                    )}
                   </div>
-                </div>
-
-                <div className="pt-2.5 border-t border-[#232B3A] flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <a
-                      href={`https://wa.me/?text=${encodeURIComponent(
-                        formatTeamsForWhatsapp(drawnTeams, showVests, activeWildcard)
-                      )}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="min-h-[38px] px-3.5 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0B0E14] text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap"
-                    >
-                      <MessageCircle className="w-3.5 h-3.5" />
-                      Enviar no WhatsApp
-                    </a>
-                    <button
-                      type="button"
-                      onClick={handleCopyTeams}
-                      className="min-h-[38px] px-3 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#F5B700]/50 text-xs font-bold text-[#F8FAFC] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
-                    >
-                      {copiedTeams ? (
-                        <Check className="w-3.5 h-3.5 text-[#10B981]" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5 text-[#F5B700]" />
-                      )}
-                      {copiedTeams ? 'Copiado!' : 'Copiar'}
-                    </button>
-                  </div>
-
-                  {historyPairsCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleResetMemory}
-                      className="text-[11px] font-semibold text-[#94A3B8] hover:text-[#EF4444] cursor-pointer"
-                    >
-                      Zerar memória
-                    </button>
-                  )}
                 </div>
               </div>
 
-              {/* Rei da Quadra live rotation when 3+ teams */}
+              {/* Live rotation queue for 3–4 teams */}
               {drawnTeams.length >= 3 && queueOrder.length >= 3 && (
-                <div className="rounded-2xl bg-[#151B26] border border-[#10B981]/35 p-4 space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#10B981] flex items-center gap-1.5">
+                <div className="rounded-2xl bg-[#151B26] border border-[#10B981]/35 p-3.5 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-semibold text-[#10B981] inline-flex items-center gap-1.5">
                       <Trophy className="w-3.5 h-3.5" />
-                      Rei da Quadra · Fila ao vivo
-                    </p>
+                      Quem venceu fica
+                    </span>
                     <span className="text-[11px] text-[#94A3B8]">
                       Próximo:{' '}
                       <strong className="text-[#F8FAFC]">
@@ -1068,37 +1178,39 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
                       </strong>
                     </span>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={() => handleQueueWinner(0)}
-                      className="min-h-[44px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#F5B700]/40 hover:bg-[#F5B700]/10 text-xs font-bold text-[#F8FAFC] inline-flex items-center justify-between cursor-pointer"
+                      className="min-h-[42px] px-3 rounded-xl bg-[#0B0E14] border border-[#F5B700]/40 hover:bg-[#F5B700]/10 text-xs font-semibold text-[#F8FAFC] cursor-pointer truncate"
                     >
-                      <span>{drawnTeams[queueOrder[0]]?.name} venceu</span>
-                      <span className="text-[#F5B700]">Fica →</span>
+                      {drawnTeams[queueOrder[0]]?.name} venceu
                     </button>
                     <button
                       type="button"
                       onClick={() => handleQueueWinner(1)}
-                      className="min-h-[44px] px-3.5 rounded-xl bg-[#0B0E14] border border-[#10B981]/40 hover:bg-[#10B981]/10 text-xs font-bold text-[#F8FAFC] inline-flex items-center justify-between cursor-pointer"
+                      className="min-h-[42px] px-3 rounded-xl bg-[#0B0E14] border border-[#10B981]/40 hover:bg-[#10B981]/10 text-xs font-semibold text-[#F8FAFC] cursor-pointer truncate"
                     >
-                      <span>{drawnTeams[queueOrder[1]]?.name} venceu</span>
-                      <span className="text-[#10B981]">Fica →</span>
+                      {drawnTeams[queueOrder[1]]?.name} venceu
                     </button>
                   </div>
                 </div>
               )}
 
-              {/* Team Cards Grid with Blind Reveal */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {/* Compact Team Cards Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
                 {drawnTeams.map((team, tIdx) => (
                   <div
                     key={team.id}
-                    className="rounded-2xl bg-[#151B26] border border-[#232B3A] overflow-hidden"
+                    className={`rounded-2xl bg-[#151B26] border overflow-hidden ${
+                      startingTeamName === team.name
+                        ? 'border-[#F5B700]'
+                        : 'border-[#232B3A]'
+                    }`}
                   >
-                    <div className="px-4 py-3 border-b border-[#232B3A] flex items-center justify-between gap-2">
+                    <div className="px-3.5 py-2.5 border-b border-[#232B3A] flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-extrabold text-[#F8FAFC] flex items-center gap-2">
+                        <p className="text-sm font-bold text-[#F8FAFC] flex items-center gap-2">
                           <span
                             className="w-2.5 h-2.5 rounded-full shrink-0"
                             style={{ backgroundColor: team.vestColorHex }}
@@ -1109,9 +1221,8 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
                           <p className="text-[11px] text-[#94A3B8] truncate">{team.vestLabel}</p>
                         )}
                       </div>
-                      <span className="font-mono text-[11px] font-bold text-[#F5B700] tabular-nums shrink-0">
+                      <span className="font-mono text-[11px] font-semibold text-[#F5B700] tabular-nums shrink-0">
                         {team.players.length} jog.
-                        {team.hasKeeper ? ' · GOL ok' : ''}
                       </span>
                     </div>
 
@@ -1123,7 +1234,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
                         return (
                           <div
                             key={p.id}
-                            className={`px-3.5 py-2.5 flex items-center justify-between gap-2 transition-all duration-300 ${
+                            className={`px-3 py-2 flex items-center justify-between gap-2 transition-colors ${
                               isSwapOrigin ? 'bg-[#F5B700]/15' : ''
                             }`}
                           >
@@ -1131,24 +1242,17 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
                               <>
                                 <div className="flex items-center gap-2 min-w-0">
                                   <span
-                                    className={`font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded-md shrink-0 ${
+                                    className={`text-[11px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
                                       p.position === 'GOL'
                                         ? 'bg-[#F5B700]/20 text-[#F5B700]'
                                         : 'bg-[#10B981]/15 text-[#10B981]'
                                     }`}
                                   >
-                                    {p.position}
+                                    {POSITION_SHORT_LABEL[p.position]}
                                   </span>
-                                  <div className="min-w-0">
-                                    <p className="text-xs sm:text-sm font-semibold text-[#F8FAFC] truncate">
-                                      {p.name}
-                                    </p>
-                                    {p.vibe && (
-                                      <p className="text-[10px] text-[#94A3B8] leading-tight">
-                                        {RACHAO_VIBE_META[p.vibe].label}
-                                      </p>
-                                    )}
-                                  </div>
+                                  <p className="text-xs sm:text-sm font-medium text-[#F8FAFC] truncate">
+                                    {p.name}
+                                  </p>
                                 </div>
 
                                 <div className="flex items-center gap-1 shrink-0">
@@ -1156,7 +1260,8 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
                                     type="button"
                                     onClick={() => handleSwapTap(tIdx, p.id)}
                                     title="Trocar de time"
-                                    className={`h-9 w-9 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
+                                    aria-label={`Trocar ${p.name} de time`}
+                                    className={`h-8 w-8 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
                                       isSwapOrigin
                                         ? 'bg-[#F5B700] text-[#0B0E14]'
                                         : 'bg-[#0B0E14] border border-[#232B3A] text-[#94A3B8] hover:text-[#F5B700]'
@@ -1167,12 +1272,9 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
                                   <button
                                     type="button"
                                     onClick={() => toggleLockPlayer(p.id, tIdx)}
-                                    title={
-                                      isLocked
-                                        ? 'Destravar jogador'
-                                        : 'Travar neste time no próximo sorteio'
-                                    }
-                                    className={`h-9 w-9 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
+                                    title={isLocked ? 'Destravar' : 'Fixar neste time'}
+                                    aria-label={isLocked ? `Destravar ${p.name}` : `Fixar ${p.name}`}
+                                    className={`h-8 w-8 rounded-lg inline-flex items-center justify-center cursor-pointer transition-colors ${
                                       isLocked
                                         ? 'bg-[#10B981]/20 border border-[#10B981]/50 text-[#10B981]'
                                         : 'bg-[#0B0E14] border border-[#232B3A] text-[#94A3B8] hover:text-[#10B981]'
@@ -1188,10 +1290,8 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
                               </>
                             ) : (
                               <div className="flex items-center gap-2 py-0.5 w-full opacity-60">
-                                <span className="h-4 w-8 rounded-md bg-[#0B0E14] border border-[#232B3A] animate-pulse" />
-                                <span className="text-xs font-mono text-[#F5B700]/80 tracking-widest">
-                                  SORTEANDO...
-                                </span>
+                                <span className="h-4 w-7 rounded-md bg-[#0B0E14] border border-[#232B3A] animate-pulse" />
+                                <span className="text-xs text-[#F5B700]/80">Sorteando...</span>
                               </div>
                             )}
                           </div>

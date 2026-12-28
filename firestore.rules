@@ -515,19 +515,35 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function isValidSha256(h) {
+      return h is string && h.size() == 64 && h.matches('^[a-f0-9]+$');
+    }
+
     function isValidRachaoAccess(data) {
       return data.keys().hasAll(['uid', 'trialStartedAt', 'unlocked', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
-          'uid', 'trialStartedAt', 'unlocked', 'unlockedBy', 'note', 'createdAt', 'updatedAt'
+          'uid', 'trialStartedAt', 'deviceHash', 'unlocked', 'unlockedBy', 'note', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.uid)
         && data.trialStartedAt is timestamp
+        && (!('deviceHash' in data.keys()) || isValidSha256(data.deviceHash))
         && data.unlocked is bool
         && (!('unlockedBy' in data.keys()) || (data.unlockedBy is string && data.unlockedBy.size() <= 128 && data.unlockedBy.matches('^[a-zA-Z0-9_\\-]*$')))
         && (!('note' in data.keys()) || (data.note is string && data.note.size() <= 120))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp
         && data.updatedAt == request.time;
+    }
+
+    function isValidRachaoDeviceLock(data, deviceHash) {
+      return data.keys().hasAll(['deviceHash', 'ownerUid', 'firstTrialAt', 'createdAt'])
+        && data.keys().hasOnly(['deviceHash', 'ownerUid', 'firstTrialAt', 'createdAt'])
+        && isValidSha256(deviceHash)
+        && isValidSha256(data.deviceHash)
+        && data.deviceHash == deviceHash
+        && isValidId(data.ownerUid)
+        && data.firstTrialAt is timestamp
+        && data.createdAt is timestamp;
     }
 
     // 4. Collection Rules
@@ -551,7 +567,18 @@ service cloud.firestore {
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time
         && (
-          (isOwner(uid) && incoming().unlocked == false && incoming().trialStartedAt == request.time && !('unlockedBy' in incoming().keys())) ||
+          (
+            isOwner(uid)
+            && request.auth.token.email_verified == true
+            && incoming().unlocked == false
+            && incoming().trialStartedAt == request.time
+            && !('unlockedBy' in incoming().keys())
+            && ('deviceHash' in incoming().keys())
+            && isValidSha256(incoming().deviceHash)
+            && !exists(/databases/$(database)/documents/rachaoDeviceLocks/$(incoming().deviceHash))
+            && existsAfter(/databases/$(database)/documents/rachaoDeviceLocks/$(incoming().deviceHash))
+            && getAfter(/databases/$(database)/documents/rachaoDeviceLocks/$(incoming().deviceHash)).data.ownerUid == request.auth.uid
+          ) ||
           isAdmin()
         );
 
@@ -560,9 +587,32 @@ service cloud.firestore {
         && isValidRachaoAccess(incoming())
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
-        && incoming().trialStartedAt == existing().trialStartedAt;
+        && incoming().trialStartedAt == existing().trialStartedAt
+        && (
+          (!('deviceHash' in existing().keys()) && !('deviceHash' in incoming().keys())) ||
+          (('deviceHash' in existing().keys()) && ('deviceHash' in incoming().keys()) && incoming().deviceHash == existing().deviceHash)
+        );
 
       allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /rachaoDeviceLocks/{deviceHash} {
+      allow get: if isSignedIn() && isValidSha256(deviceHash);
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && request.auth.token.email_verified == true
+        && isValidSha256(deviceHash)
+        && isValidRachaoDeviceLock(incoming(), deviceHash)
+        && incoming().ownerUid == request.auth.uid
+        && incoming().firstTrialAt == request.time
+        && incoming().createdAt == request.time
+        && !exists(/databases/$(database)/documents/rachaoDeviceLocks/$(deviceHash))
+        && existsAfter(/databases/$(database)/documents/rachaoAccess/$(request.auth.uid))
+        && getAfter(/databases/$(database)/documents/rachaoAccess/$(request.auth.uid)).data.deviceHash == deviceHash;
+
+      allow update: if false;
+      allow delete: if isAdmin() && isValidSha256(deviceHash);
     }
 
     match /auraAccessKeys/{keyHash} {
