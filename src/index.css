@@ -416,6 +416,12 @@ html[data-theme="light"] .bg-\[\#151B26\]\/50 {
   background-color: color-mix(in srgb, var(--app-surface) 70%, transparent);
 }
 
+html[data-theme="black"] .bg-\[\#151B26\]\/95,
+html[data-theme="newyear2027"] .bg-\[\#151B26\]\/95,
+html[data-theme="light"] .bg-\[\#151B26\]\/95 {
+  background-color: color-mix(in srgb, var(--app-surface) 95%, transparent);
+}
+
 html[data-theme="black"] .bg-\[\#232B3A\],
 html[data-theme="newyear2027"] .bg-\[\#232B3A\],
 html[data-theme="light"] .bg-\[\#232B3A\] {
@@ -455,6 +461,18 @@ html[data-theme="light"] .border-\[\#232B3A\]\/70 {
   border-color: color-mix(in srgb, var(--app-border) 75%, transparent);
 }
 
+html[data-theme="black"] .divide-\[\#232B3A\] > :not(:last-child),
+html[data-theme="newyear2027"] .divide-\[\#232B3A\] > :not(:last-child),
+html[data-theme="light"] .divide-\[\#232B3A\] > :not(:last-child) {
+  border-color: var(--app-border);
+}
+
+html[data-theme="black"] .divide-\[\#232B3A\]\/50 > :not(:last-child),
+html[data-theme="newyear2027"] .divide-\[\#232B3A\]\/50 > :not(:last-child),
+html[data-theme="light"] .divide-\[\#232B3A\]\/50 > :not(:last-child) {
+  border-color: color-mix(in srgb, var(--app-border) 60%, transparent);
+}
+
 html[data-theme="black"] .border-\[\#F8FAFC\],
 html[data-theme="newyear2027"] .border-\[\#F8FAFC\],
 html[data-theme="light"] .border-\[\#F8FAFC\] {
@@ -481,7 +499,10 @@ html[data-theme="light"] .hover\:text-\[\#F8FAFC\]:hover {
 
 html[data-theme="black"] .text-\[\#CBD5E1\],
 html[data-theme="newyear2027"] .text-\[\#CBD5E1\],
-html[data-theme="light"] .text-\[\#CBD5E1\] {
+html[data-theme="light"] .text-\[\#CBD5E1\],
+html[data-theme="black"] .text-\[\#E2E8F0\],
+html[data-theme="newyear2027"] .text-\[\#E2E8F0\],
+html[data-theme="light"] .text-\[\#E2E8F0\] {
   color: var(--app-text-secondary);
 }
 
@@ -516,10 +537,10 @@ html[data-theme="light"] .text-\[\#EF4444\] {
   color: var(--app-red-text);
 }
 
-/* Subtle elevation for cards in White mode */
-html[data-theme="light"] section.bg-\[\#151B26\],
-html[data-theme="light"] div.bg-\[\#151B26\].border,
-html[data-theme="light"] button.bg-\[\#151B26\].border {
+/* Subtle elevation for cards in White mode (keep identical footprint to dark mode) */
+html[data-theme="light"] section.bg-\[\#151B26\]:not(.aura-card):not(.aura-card-gold),
+html[data-theme="light"] div.bg-\[\#151B26\].border:not(.aura-card):not(.aura-card-gold),
+html[data-theme="light"] button.bg-\[\#151B26\].border:not(.aura-card):not(.aura-card-gold) {
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
 
@@ -1098,12 +1119,12 @@ html[data-theme="light"] .aura-header-rim::after {
 html[data-theme="light"] .aura-card-gold {
   background-image: radial-gradient(
     ellipse 85% 65% at 0% 0%,
-    rgba(245, 183, 0, 0.11),
+    rgba(245, 183, 0, 0.095),
     transparent 62%
   );
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    0 10px 26px -16px rgba(154, 107, 0, 0.18);
+    inset 0 1px 0 var(--app-card-rim),
+    var(--app-card-shadow);
 }
 
 .aura-shield-halo {

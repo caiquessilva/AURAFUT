@@ -1025,25 +1025,6 @@ function ArenaAppContent() {
           </nav>
 
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {canAccessAura && (
-              <button
-                type="button"
-                onClick={() => {
-                  const nextAura = !isAuraTabActive;
-                  setAuraModeActive(nextAura);
-                  if (!nextAura && activeTab === 'teams') {
-                    setActiveTab('home');
-                  }
-                }}
-                className={`h-9 sm:h-[36px] px-2.5 sm:px-3 rounded-xl border text-[11px] sm:text-xs font-bold flex items-center justify-center whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                  isAuraTabActive
-                    ? 'bg-[#F5B700] border-[#F5B700] text-[#0B0E14]'
-                    : 'bg-[#151B26] border-[#F5B700]/55 text-[#F5B700] hover:bg-[#F5B700]/10'
-                }`}
-              >
-                {isAuraTabActive ? 'Meu time' : 'Org.'}
-              </button>
-            )}
             {isGlobalAdminSession && (
               <button
                 type="button"
