@@ -2674,21 +2674,21 @@ export function ChampionshipsView({
     );
 
     return (
-      <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-2">
+      <div className="space-y-4 sm:space-y-6 min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-4 min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setSelectedChampId(null)}
-              className="min-h-[44px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-sm font-medium text-[#F8FAFC] flex items-center gap-2 hover:border-[#F5B700]/50 whitespace-nowrap shrink-0 transition-colors"
+              className="min-h-[38px] sm:min-h-[44px] px-3 sm:px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs sm:text-sm font-medium text-[#F8FAFC] flex items-center gap-1.5 sm:gap-2 hover:border-[#F5B700]/50 max-w-full leading-tight transition-colors"
             >
-              <ArrowLeft className="w-4 h-4 text-[#F5B700]" />
-              Todos os Campeonatos
+              <ArrowLeft className="w-4 h-4 text-[#F5B700] shrink-0" />
+              <span>Todos os Campeonatos</span>
             </button>
             <button
               type="button"
               onClick={onGoHome}
-              className="min-h-[44px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+              className="min-h-[38px] sm:min-h-[44px] px-3 sm:px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-medium text-[#94A3B8] hover:text-[#F8FAFC] flex items-center gap-1.5 whitespace-nowrap transition-colors"
             >
               Página Inicial
             </button>
@@ -2704,13 +2704,13 @@ export function ChampionshipsView({
                 }
               }}
               title={`ID do campeonato: ${selectedChamp.id}`}
-              className="min-h-[38px] px-3 rounded-xl text-[11px] font-medium text-[#94A3B8] hover:text-[#F5B700] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="min-h-[34px] sm:min-h-[38px] px-2.5 sm:px-3 rounded-xl text-[11px] font-medium text-[#94A3B8] hover:text-[#F5B700] transition-colors whitespace-nowrap cursor-pointer"
             >
               Reportar erro · ID
             </button>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
             <button
               type="button"
               onClick={async () => {
@@ -2722,10 +2722,10 @@ export function ChampionshipsView({
                   onToast(`Link público: ${publicUrl}`);
                 }
               }}
-              className="min-h-[44px] px-3.5 rounded-xl bg-[#151B26] border border-[#10B981]/45 text-[#10B981] font-semibold text-xs sm:text-sm flex items-center gap-1.5 hover:bg-[#10B981]/10 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+              className="min-h-[38px] sm:min-h-[44px] px-3 sm:px-3.5 rounded-xl bg-[#151B26] border border-[#10B981]/45 text-[#10B981] font-semibold text-xs sm:text-sm flex items-center gap-1.5 hover:bg-[#10B981]/10 max-w-full leading-tight transition-colors cursor-pointer"
             >
-              <Share2 className="w-4 h-4" />
-              Copiar link público
+              <Share2 className="w-4 h-4 shrink-0" />
+              <span>Copiar link público</span>
             </button>
 
             {publicMode ? (
@@ -2733,7 +2733,7 @@ export function ChampionshipsView({
                 <button
                   type="button"
                   onClick={onRequestSignIn}
-                  className="min-h-[44px] px-5 rounded-xl bg-[#F5B700] text-[#0B0E14] font-bold text-sm flex items-center gap-2 hover:bg-[#D9A300] whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                  className="min-h-[38px] sm:min-h-[44px] px-3.5 sm:px-5 rounded-xl bg-[#F5B700] text-[#0B0E14] font-bold text-xs sm:text-sm flex items-center gap-2 hover:bg-[#D9A300] max-w-full leading-tight transition-colors cursor-pointer"
                 >
                   Entrar para inscrever meu time
                 </button>
@@ -2750,10 +2750,12 @@ export function ChampionshipsView({
                   onClick={() =>
                     myTeam ? handleJoinChampionship(selectedChamp) : onRequireTeamSetup()
                   }
-                  className="min-h-[44px] px-5 rounded-xl bg-[#F5B700] text-[#0B0E14] font-bold text-sm flex items-center gap-2 hover:bg-[#D9A300] whitespace-nowrap shrink-0 transition-colors"
+                  className="min-h-[38px] sm:min-h-[44px] px-3.5 sm:px-5 rounded-xl bg-[#F5B700] text-[#0B0E14] font-bold text-xs sm:text-sm flex items-center gap-2 hover:bg-[#D9A300] max-w-full text-left leading-tight transition-colors"
                 >
-                  <CheckCircle2 className="w-4 h-4" />
-                  {myTeam ? `Aplicar / Inscrever ${myTeam.name}` : 'Cadastrar Equipe para Inscrever'}
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span className="break-words min-w-0">
+                    {myTeam ? `Aplicar / Inscrever ${myTeam.name}` : 'Cadastrar Equipe para Inscrever'}
+                  </span>
                 </button>
               )
             )}
@@ -2763,10 +2765,10 @@ export function ChampionshipsView({
                 type="button"
                 disabled={busyAction || selectedChamp.teamIds.length < 2}
                 onClick={() => handleStartChampionship(selectedChamp)}
-                className="min-h-[44px] px-5 rounded-xl bg-[#F5B700] text-[#0B0E14] font-bold text-sm flex items-center gap-2 hover:bg-[#D9A300] disabled:opacity-50 whitespace-nowrap shrink-0 transition-colors"
+                className="min-h-[38px] sm:min-h-[44px] px-3.5 sm:px-5 rounded-xl bg-[#F5B700] text-[#0B0E14] font-bold text-xs sm:text-sm flex items-center gap-2 hover:bg-[#D9A300] disabled:opacity-50 max-w-full leading-tight transition-colors"
               >
-                <Play className="w-4 h-4" />
-                Gerar Tabela e Iniciar
+                <Play className="w-4 h-4 shrink-0" />
+                <span>Gerar Tabela e Iniciar</span>
               </button>
             )}
 
@@ -2775,10 +2777,10 @@ export function ChampionshipsView({
                 type="button"
                 disabled={busyAction}
                 onClick={() => openEditChampModal(selectedChamp)}
-                className="min-h-[44px] px-4 rounded-xl bg-[#151B26] border border-[#F5B700]/45 text-[#F5B700] font-bold text-xs sm:text-sm flex items-center gap-2 hover:bg-[#F5B700]/10 whitespace-nowrap shrink-0 transition-colors"
+                className="min-h-[38px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-[#151B26] border border-[#F5B700]/45 text-[#F5B700] font-bold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 hover:bg-[#F5B700]/10 max-w-full leading-tight transition-colors"
               >
-                <Edit3 className="w-4 h-4" />
-                Editar Campeonato
+                <Edit3 className="w-4 h-4 shrink-0" />
+                <span>Editar Campeonato</span>
               </button>
             )}
 
@@ -2794,10 +2796,10 @@ export function ChampionshipsView({
                     setResetError('');
                     setShowResetModal(true);
                   }}
-                  className="min-h-[44px] px-4 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/40 text-[#EF4444] font-bold text-xs sm:text-sm flex items-center gap-2 hover:bg-[#EF4444]/25 whitespace-nowrap shrink-0 transition-colors"
+                  className="min-h-[38px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/40 text-[#EF4444] font-bold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 hover:bg-[#EF4444]/25 max-w-full text-left leading-tight transition-colors"
                 >
-                  <RotateCcw className="w-4 h-4 text-[#EF4444]" />
-                  Reiniciar Tabela / Alterar Formato
+                  <RotateCcw className="w-4 h-4 text-[#EF4444] shrink-0" />
+                  <span>Reiniciar Tabela / Alterar Formato</span>
                 </button>
               )}
 
@@ -2806,17 +2808,17 @@ export function ChampionshipsView({
                 type="button"
                 disabled={busyAction || deletingChamp}
                 onClick={() => openDeleteChampModal(selectedChamp)}
-                className="min-h-[44px] px-4 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white font-bold text-xs sm:text-sm flex items-center gap-2 whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50"
+                className="min-h-[38px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 sm:gap-2 max-w-full leading-tight transition-colors cursor-pointer disabled:opacity-50"
               >
-                <Trash2 className="w-4 h-4" />
-                Excluir Campeonato
+                <Trash2 className="w-4 h-4 shrink-0" />
+                <span>Excluir Campeonato</span>
               </button>
             )}
           </div>
         </div>
 
         {/* Championship Header */}
-        <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 sm:p-6 space-y-3">
+        <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-6 space-y-2.5 sm:space-y-3 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-xs font-medium text-[#94A3B8]">

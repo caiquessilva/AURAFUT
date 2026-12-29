@@ -35,7 +35,7 @@ function UndergroundCrestFrame({
   const stripeId = `ug-stripe-${idSuffix}`;
 
   return (
-    <div className="aura-shield-halo relative w-[min(212px,62vw)] sm:w-[228px] lg:w-[244px] aspect-[260/310] shrink-0 select-none">
+    <div className="aura-shield-halo relative w-[min(176px,54vw)] sm:w-[228px] lg:w-[244px] aspect-[260/310] shrink-0 select-none">
       <svg
         viewBox="0 0 260 310"
         className="w-full h-full drop-shadow-[0_14px_26px_rgba(0,0,0,0.48)]"
@@ -204,7 +204,7 @@ export function TeamFifaCard({
 }: TeamFifaCardProps) {
   if (!team) {
     return (
-      <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-6">
+      <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-6 min-w-0">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
           <div className="md:col-span-5 flex justify-center">
             <button
@@ -251,7 +251,7 @@ export function TeamFifaCard({
   const hasSocials = Boolean(team.instagram || team.facebook || team.twitter);
 
   return (
-    <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-5">
+    <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-5 min-w-0">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-7 items-center">
         {/* Underground Football Crest: STRICTLY the team image/logo, zero text inside */}
         <div className="md:col-span-5 flex flex-col items-center gap-3">
@@ -264,54 +264,54 @@ export function TeamFifaCard({
               size="2xl"
               fit="contain"
               frameless
-              className="w-full h-full max-w-[136px] max-h-[136px] sm:max-w-[148px] sm:max-h-[148px] rounded-xl drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]"
+              className="w-full h-full max-w-[116px] max-h-[116px] sm:max-w-[148px] sm:max-h-[148px] rounded-xl drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]"
             />
           </UndergroundCrestFrame>
 
           {/* Compact mobile info cleanly OUTSIDE the shield */}
-          <div className="flex md:hidden flex-col items-center gap-2.5 w-full max-w-[300px] text-center">
-            <div className="space-y-0.5">
-              <h1 className="font-display text-2xl font-extrabold tracking-wide text-[#F8FAFC] leading-tight">
+          <div className="flex md:hidden flex-col items-center gap-2 w-full max-w-[320px] min-w-0 text-center">
+            <div className="space-y-0.5 max-w-full min-w-0">
+              <h1 className="font-display text-xl sm:text-2xl font-extrabold tracking-wide text-[#F8FAFC] leading-tight break-words">
                 {team.name}
               </h1>
-              <p className="text-xs text-[#94A3B8] flex items-center justify-center gap-1">
+              <p className="text-[11px] sm:text-xs text-[#94A3B8] flex items-center justify-center gap-1 min-w-0">
                 <MapPin className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
-                <span>
+                <span className="truncate">
                   {team.city} · {shortModality}
                 </span>
               </p>
             </div>
 
-            <div className="w-full grid grid-cols-4 divide-x divide-[#232B3A] border-y border-[#232B3A] py-2 text-center">
-              <div className="px-1">
-                <span className="block font-mono text-base font-extrabold tabular-nums text-[#10B981] leading-none">
+            <div className="w-full grid grid-cols-4 divide-x divide-[#232B3A] border-y border-[#232B3A] py-1.5 text-center">
+              <div className="px-0.5 sm:px-1 min-w-0">
+                <span className="block font-mono text-[15px] sm:text-base font-extrabold tabular-nums text-[#10B981] leading-none">
                   {winsCount}
                 </span>
-                <span className="block text-[11px] font-medium text-[#94A3B8] mt-0.5">
+                <span className="block text-[10px] sm:text-[11px] font-medium text-[#94A3B8] mt-0.5 truncate">
                   Vitórias
                 </span>
               </div>
-              <div className="px-1">
-                <span className="block font-mono text-base font-extrabold tabular-nums text-[#F5B700] leading-none">
+              <div className="px-0.5 sm:px-1 min-w-0">
+                <span className="block font-mono text-[15px] sm:text-base font-extrabold tabular-nums text-[#F5B700] leading-none">
                   {drawsCount}
                 </span>
-                <span className="block text-[11px] font-medium text-[#94A3B8] mt-0.5">
+                <span className="block text-[10px] sm:text-[11px] font-medium text-[#94A3B8] mt-0.5 truncate">
                   Empates
                 </span>
               </div>
-              <div className="px-1">
-                <span className="block font-mono text-base font-extrabold tabular-nums text-[#EF4444] leading-none">
+              <div className="px-0.5 sm:px-1 min-w-0">
+                <span className="block font-mono text-[15px] sm:text-base font-extrabold tabular-nums text-[#EF4444] leading-none">
                   {lossesCount}
                 </span>
-                <span className="block text-[11px] font-medium text-[#94A3B8] mt-0.5">
+                <span className="block text-[10px] sm:text-[11px] font-medium text-[#94A3B8] mt-0.5 truncate">
                   Derrotas
                 </span>
               </div>
-              <div className="px-1">
-                <span className="block font-mono text-base font-extrabold tabular-nums text-[#F8FAFC] leading-none">
+              <div className="px-0.5 sm:px-1 min-w-0">
+                <span className="block font-mono text-[15px] sm:text-base font-extrabold tabular-nums text-[#F8FAFC] leading-none">
                   {matchesCount}
                 </span>
-                <span className="block text-[11px] font-medium text-[#94A3B8] mt-0.5">
+                <span className="block text-[10px] sm:text-[11px] font-medium text-[#94A3B8] mt-0.5 truncate">
                   Jogos
                 </span>
               </div>
@@ -453,15 +453,15 @@ export function TeamFifaCard({
             )}
           </div>
 
-          <div className="pt-2.5 border-t border-[#232B3A] flex items-center justify-between gap-3">
-            <span className="text-xs text-[#94A3B8] truncate">
+          <div className="pt-2.5 border-t border-[#232B3A] flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+            <span className="text-xs text-[#94A3B8] truncate min-w-0">
               Responsável: <strong className="text-[#F8FAFC]">@{username}</strong>
             </span>
             {isTeamOwner && (
               <button
                 type="button"
                 onClick={onEditTeam}
-                className="min-h-[38px] px-4 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#F5B700]/60 text-xs font-bold text-[#F8FAFC] inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="min-h-[36px] sm:min-h-[38px] px-3.5 sm:px-4 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#F5B700]/60 text-xs font-bold text-[#F8FAFC] inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5 text-[#F5B700]" />
                 Editar time

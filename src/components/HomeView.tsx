@@ -85,22 +85,22 @@ function NextMatchSpotlight({
 }) {
   const mapsUrl = getSafeMapsUrl(match);
   return (
-    <section className="rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] p-4 sm:p-5 space-y-3.5">
-      <div className="flex items-center justify-between gap-2">
+    <section className="rounded-xl sm:rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] p-3 sm:p-5 space-y-2.5 sm:space-y-3.5 min-w-0">
+      <div className="flex items-center justify-between gap-2 min-w-0">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#F5B700]">
+          <p className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-[#F5B700]">
             {label}
           </p>
-          <p className="text-xs text-[var(--app-muted)] truncate mt-0.5">
+          <p className="text-[11px] sm:text-xs text-[var(--app-muted)] truncate mt-0.5">
             {championship?.name || 'Campeonato'} · Rodada {match.round}
           </p>
         </div>
         {recentForm && recentForm.length > 0 && (
-          <div className="flex items-center gap-1 shrink-0" title="Últimos jogos do seu time">
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0" title="Últimos jogos do seu time">
             {recentForm.map((r, i) => (
               <span
                 key={i}
-                className={`w-5 h-5 rounded-md text-[10px] font-extrabold flex items-center justify-center ${
+                className={`w-[18px] h-[18px] sm:w-5 sm:h-5 rounded-md text-[9.5px] sm:text-[10px] font-extrabold flex items-center justify-center ${
                   r === 'V'
                     ? 'bg-[#10B981]/20 text-[#10B981]'
                     : r === 'E'
@@ -116,8 +116,8 @@ function NextMatchSpotlight({
       </div>
 
       {/* Crest vs Crest */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 rounded-xl bg-[var(--app-bg)] border border-[var(--app-border)]/80 px-3 py-3.5 sm:px-5">
-        <div className="flex flex-col sm:flex-row items-center gap-2 min-w-0 text-center sm:text-left">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-4 rounded-xl bg-[var(--app-bg)] border border-[var(--app-border)]/80 px-2 py-2.5 sm:px-5 sm:py-3.5 min-w-0">
+        <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2 min-w-0 text-center sm:text-left">
           {homeTeam ? (
             <CrestAvatar
               crestType={homeTeam.crestType}
@@ -127,30 +127,30 @@ function NextMatchSpotlight({
               size="md"
             />
           ) : (
-            <div className="w-10 h-10 rounded-full bg-[var(--app-surface-hover)] border border-[var(--app-border)] flex items-center justify-center text-xs font-bold text-[var(--app-text)] shrink-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[var(--app-surface-hover)] border border-[var(--app-border)] flex items-center justify-center text-[11px] sm:text-xs font-bold text-[var(--app-text)] shrink-0">
               {match.homeTeamName.slice(0, 2).toUpperCase()}
             </div>
           )}
-          <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-bold text-[var(--app-text)] truncate max-w-[110px] sm:max-w-[150px]">
+          <div className="min-w-0 w-full">
+            <p className="text-[11.5px] sm:text-sm font-bold text-[var(--app-text)] truncate">
               {match.homeTeamName}
             </p>
             <p className="text-[10px] text-[var(--app-muted)] hidden sm:block">Mandante · 2 coletes</p>
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-center px-2 sm:px-3 shrink-0">
-          <span className="font-mono text-base sm:text-lg font-extrabold tabular-nums text-[#F5B700] leading-none">
+        <div className="flex flex-col items-center justify-center px-1.5 sm:px-3 shrink-0">
+          <span className="font-mono text-sm sm:text-lg font-extrabold tabular-nums text-[#F5B700] leading-none">
             {match.scheduledTime || 'A def.'}
           </span>
-          <span className="text-[10.5px] font-medium text-[var(--app-muted)] mt-1 whitespace-nowrap">
+          <span className="text-[10px] sm:text-[10.5px] font-medium text-[var(--app-muted)] mt-1 whitespace-nowrap">
             {match.scheduledDay || 'Data a definir'}
           </span>
         </div>
 
-        <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2 min-w-0 text-center sm:text-right">
-          <div className="min-w-0">
-            <p className="text-xs sm:text-sm font-bold text-[var(--app-text)] truncate max-w-[110px] sm:max-w-[150px]">
+        <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-1.5 sm:gap-2 min-w-0 text-center sm:text-right">
+          <div className="min-w-0 w-full">
+            <p className="text-[11.5px] sm:text-sm font-bold text-[var(--app-text)] truncate">
               {match.awayTeamName}
             </p>
             <p className="text-[10px] text-[var(--app-muted)] hidden sm:block">Visitante · 1 colete</p>
@@ -164,7 +164,7 @@ function NextMatchSpotlight({
               size="md"
             />
           ) : (
-            <div className="w-10 h-10 rounded-full bg-[var(--app-surface-hover)] border border-[var(--app-border)] flex items-center justify-center text-xs font-bold text-[var(--app-text)] shrink-0">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[var(--app-surface-hover)] border border-[var(--app-border)] flex items-center justify-center text-[11px] sm:text-xs font-bold text-[var(--app-text)] shrink-0">
               {match.awayTeamName.slice(0, 2).toUpperCase()}
             </div>
           )}
@@ -328,7 +328,7 @@ export function HomeView({
   if (showAuraView) {
     return (
       <div className="space-y-3.5 sm:space-y-4 max-w-4xl mx-auto">
-        <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/35 p-4 sm:p-5 space-y-4">
+        <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/35 p-3.5 sm:p-5 space-y-3.5 sm:space-y-4 min-w-0">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="font-display text-xl sm:text-2xl font-extrabold tracking-wide text-[#F8FAFC] leading-tight">
@@ -353,23 +353,23 @@ export function HomeView({
           </p>
 
           <div className="grid grid-cols-3 divide-x divide-[#232B3A] border-y border-[#232B3A] py-2.5 text-center">
-            <div className="px-2">
-              <p className="font-mono text-xl sm:text-2xl font-extrabold tabular-nums text-[#F5B700] leading-none">
+            <div className="px-1 sm:px-2 min-w-0">
+              <p className="font-mono text-lg sm:text-2xl font-extrabold tabular-nums text-[#F5B700] leading-none">
                 {organizedChampsCount}
               </p>
-              <p className="text-[11px] font-medium text-[#94A3B8] mt-1">Meus torneios</p>
+              <p className="text-[10px] sm:text-[11px] font-medium text-[#94A3B8] mt-1 truncate">Meus torneios</p>
             </div>
-            <div className="px-2">
-              <p className="font-mono text-xl sm:text-2xl font-extrabold tabular-nums text-[#10B981] leading-none">
+            <div className="px-1 sm:px-2 min-w-0">
+              <p className="font-mono text-lg sm:text-2xl font-extrabold tabular-nums text-[#10B981] leading-none">
                 {ongoingOrganizedCount}
               </p>
-              <p className="text-[11px] font-medium text-[#94A3B8] mt-1">Em andamento</p>
+              <p className="text-[10px] sm:text-[11px] font-medium text-[#94A3B8] mt-1 truncate">Em andamento</p>
             </div>
-            <div className="px-2">
-              <p className="font-mono text-xl sm:text-2xl font-extrabold tabular-nums text-[#F8FAFC] leading-none">
+            <div className="px-1 sm:px-2 min-w-0">
+              <p className="font-mono text-lg sm:text-2xl font-extrabold tabular-nums text-[#F8FAFC] leading-none">
                 {registeredTeamsCount}
               </p>
-              <p className="text-[11px] font-medium text-[#94A3B8] mt-1">Times no app</p>
+              <p className="text-[10px] sm:text-[11px] font-medium text-[#94A3B8] mt-1 truncate">Times no app</p>
             </div>
           </div>
 
@@ -418,7 +418,7 @@ export function HomeView({
             <button
               type="button"
               onClick={onCreateChampionship}
-              className="aura-btn-gold min-h-[90px] sm:min-h-[96px] rounded-2xl text-[#0B0E14] p-3 flex flex-col items-center justify-center gap-1 text-center cursor-pointer"
+              className="aura-btn-gold min-h-[78px] sm:min-h-[96px] rounded-xl sm:rounded-2xl text-[#0B0E14] p-3 flex flex-col items-center justify-center gap-1 text-center cursor-pointer"
             >
               <Plus className="w-5 h-5 shrink-0" />
               <span className="text-xs sm:text-sm font-extrabold leading-tight">
@@ -432,7 +432,7 @@ export function HomeView({
             <button
               type="button"
               onClick={onOpenChampionships}
-              className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+              className="aura-card min-h-[78px] sm:min-h-[96px] rounded-xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
             >
               <Trophy className="w-5 h-5 text-[#F5B700] shrink-0" />
               <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -446,7 +446,7 @@ export function HomeView({
             <button
               type="button"
               onClick={onOpenTeamsDirectory}
-              className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+              className="aura-card min-h-[78px] sm:min-h-[96px] rounded-xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
             >
               <Users className="w-5 h-5 text-[#10B981] shrink-0" />
               <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -460,7 +460,7 @@ export function HomeView({
             <button
               type="button"
               onClick={onOpenNotifications}
-              className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+              className="aura-card min-h-[78px] sm:min-h-[96px] rounded-xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
             >
               <Bell className="w-5 h-5 text-[#F5B700] shrink-0" />
               <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -566,7 +566,7 @@ export function HomeView({
           onGenerateArt={() => setArtMatch(nextPlayerMatch)}
         />
       ) : (
-        <div className="rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div className="rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] px-3.5 py-3 sm:px-4 sm:py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 min-w-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <CalendarIcon className="w-4 h-4 text-[#10B981] shrink-0" />
             <p className="text-xs sm:text-sm text-[var(--app-muted)] truncate">
@@ -600,7 +600,7 @@ export function HomeView({
           <button
             type="button"
             onClick={onOpenChampionships}
-            className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+            className="aura-card min-h-[78px] sm:min-h-[96px] rounded-xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
           >
             <Trophy className="w-5 h-5 text-[#F5B700] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -616,7 +616,7 @@ export function HomeView({
           <button
             type="button"
             onClick={onOpenOpenChampionships}
-            className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+            className="aura-card min-h-[78px] sm:min-h-[96px] rounded-xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
           >
             <Ticket className="w-5 h-5 text-[#10B981] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -630,7 +630,7 @@ export function HomeView({
           <button
             type="button"
             onClick={onOpenAgenda}
-            className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+            className="aura-card min-h-[78px] sm:min-h-[96px] rounded-xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#10B981]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
           >
             <CalendarIcon className="w-5 h-5 text-[#10B981] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
@@ -646,7 +646,7 @@ export function HomeView({
           <button
             type="button"
             onClick={onOpenNotifications}
-            className="aura-card min-h-[90px] sm:min-h-[96px] rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
+            className="aura-card min-h-[78px] sm:min-h-[96px] rounded-xl sm:rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 flex flex-col items-center justify-center gap-1 text-center hover:border-[#F5B700]/55 hover:-translate-y-0.5 active:scale-[0.97] transition-all cursor-pointer"
           >
             <Bell className="w-5 h-5 text-[#F5B700] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">

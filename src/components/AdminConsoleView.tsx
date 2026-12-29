@@ -1346,28 +1346,28 @@ export function AdminConsoleView({
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <BrandLogo variant="mark" className="w-11 h-11" />
-          <div>
-            <p className="text-xs font-medium text-[#F5B700]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          <BrandLogo variant="mark" className="w-9 h-9 sm:w-11 sm:h-11 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-[11px] sm:text-xs font-medium text-[#F5B700] truncate">
               Sessão Global Admin ativa · {adminUsername || 'admin'}
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#F8FAFC]">
+            <h1 className="font-display text-[23px] sm:text-4xl font-bold leading-tight text-[#F8FAFC] break-words">
               Painel Administrativo Total
             </h1>
-            <p className="text-sm text-[#94A3B8]">
+            <p className="text-xs sm:text-sm text-[#94A3B8]">
               Edite, valide ou exclua qualquer informação de qualquer clube, campeonato e configuração do app.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
           {onClose && (
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] px-4 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#F8FAFC]"
+              className="min-h-[38px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#F8FAFC]"
             >
               Fechar
             </button>
@@ -1375,10 +1375,10 @@ export function AdminConsoleView({
           <button
             type="button"
             onClick={() => onSetAdminSession(null, null)}
-            className="min-h-[44px] px-4 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#94A3B8] flex items-center gap-1.5 hover:border-[#EF4444]/60 hover:text-[#EF4444]"
+            className="min-h-[38px] sm:min-h-[44px] px-3 sm:px-4 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#94A3B8] flex items-center gap-1.5 hover:border-[#EF4444]/60 hover:text-[#EF4444]"
           >
-            <LogOut className="w-3.5 h-3.5" />
-            Ocultar e Sair do Admin
+            <LogOut className="w-3.5 h-3.5 shrink-0" />
+            <span>Ocultar e Sair do Admin</span>
           </button>
         </div>
       </div>
@@ -1403,7 +1403,7 @@ export function AdminConsoleView({
             key={id}
             type="button"
             onClick={() => setTab(id)}
-            className={`min-h-[40px] px-3.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+            className={`min-h-[38px] sm:min-h-[40px] px-2.5 sm:px-3.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
               tab === id
                 ? 'bg-[#F5B700] text-[#0B0E14] font-bold'
                 : 'text-[#94A3B8] hover:text-[#F8FAFC]'
@@ -1417,7 +1417,7 @@ export function AdminConsoleView({
 
       {/* Database moderation gate if Firebase Auth isn't signed in as admin yet */}
       {tab !== 'app' && tab !== 'logs' && !isFirebaseAdmin && (
-        <div className="rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-6 text-center space-y-4">
+        <div className="rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-4 sm:p-6 text-center space-y-4 min-w-0">
           <Shield className="w-8 h-8 text-[#F5B700] mx-auto" />
           <div className="space-y-1">
             <h2 className="font-display text-2xl font-bold text-[#F8FAFC]">

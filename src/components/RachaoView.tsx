@@ -663,7 +663,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
 
       {/* Simple Sentence-Case Title */}
       <div className="space-y-0.5">
-        <h1 className="font-display text-[30px] sm:text-4xl font-bold tracking-wide leading-tight text-[#F8FAFC] flex items-center gap-2">
+        <h1 className="font-display text-[25px] sm:text-4xl font-bold tracking-wide leading-tight text-[#F8FAFC] flex items-center gap-2">
           <span>Rachão</span>
           {!canUseTool && <Lock className="w-5 h-5 text-[#F5B700] shrink-0" />}
         </h1>
@@ -676,7 +676,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
         <RachaoCardSkeleton />
       ) : !canUseTool ? (
         /* COMPACT PAYWALL / 1-HOUR DEVICE-LOCKED TRIAL */
-        <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-4 sm:p-6 space-y-4">
+        <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-3.5 sm:p-6 space-y-3.5 sm:space-y-4 min-w-0">
           <div className="space-y-1.5">
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#F8FAFC] leading-tight text-balance">
               {isBlockedByDevice
@@ -694,18 +694,18 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
             </p>
           </div>
 
-          <div className="grid grid-cols-3 divide-x divide-[#232B3A] border-y border-[#232B3A] py-3 text-center">
-            <div className="px-2">
-              <p className="text-xs sm:text-sm font-bold text-[#F5B700]">1. Nomes</p>
-              <p className="text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Digite ou cole</p>
+          <div className="grid grid-cols-3 divide-x divide-[#232B3A] border-y border-[#232B3A] py-2.5 sm:py-3 text-center">
+            <div className="px-1 sm:px-2 min-w-0">
+              <p className="text-[11px] sm:text-sm font-bold text-[#F5B700]">1. Nomes</p>
+              <p className="text-[10px] sm:text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Digite ou cole</p>
             </div>
-            <div className="px-2">
-              <p className="text-xs sm:text-sm font-bold text-[#10B981]">2. Sortear</p>
-              <p className="text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Em 1 toque</p>
+            <div className="px-1 sm:px-2 min-w-0">
+              <p className="text-[11px] sm:text-sm font-bold text-[#10B981]">2. Sortear</p>
+              <p className="text-[10px] sm:text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Em 1 toque</p>
             </div>
-            <div className="px-2">
-              <p className="text-xs sm:text-sm font-bold text-[#F8FAFC]">3. Jogar</p>
-              <p className="text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Mande no grupo</p>
+            <div className="px-1 sm:px-2 min-w-0">
+              <p className="text-[11px] sm:text-sm font-bold text-[#F8FAFC]">3. Jogar</p>
+              <p className="text-[10px] sm:text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Mande no grupo</p>
             </div>
           </div>
 
@@ -738,7 +738,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
           <div className="pt-3 border-t border-[#232B3A] flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
               <span className="text-[#94A3B8] shrink-0">Seu código:</span>
-              <code className="font-mono text-[11px] px-2 py-1 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-[#F5B700] truncate max-w-[155px] min-[400px]:max-w-[210px] sm:max-w-[260px]">
+              <code className="font-mono text-[11px] px-2 py-1 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-[#F5B700] truncate max-w-[130px] min-[380px]:max-w-[175px] sm:max-w-[260px]">
                 {uid}
               </code>
               <button

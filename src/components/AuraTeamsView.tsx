@@ -76,7 +76,7 @@ export function AuraTeamsView({
         <p className="text-xs font-semibold tracking-[0.14em] uppercase text-[#F5B700]">
           Organizador
         </p>
-        <h1 className="font-display text-[28px] sm:text-4xl font-extrabold tracking-wide leading-tight text-[#F8FAFC] tabular-nums">
+        <h1 className="font-display text-[23px] sm:text-4xl font-extrabold tracking-wide leading-tight text-[#F8FAFC] tabular-nums break-words">
           Times cadastrados ({registeredTeams.length})
         </h1>
         <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
@@ -84,7 +84,7 @@ export function AuraTeamsView({
         </p>
       </header>
 
-      <section className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 space-y-3">
+      <section className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] p-3 sm:p-4 space-y-3 min-w-0">
         <div className="relative w-full sm:w-72">
           <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -111,7 +111,7 @@ export function AuraTeamsView({
               return (
                 <div
                   key={t.id}
-                  className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-3.5 flex flex-col justify-between gap-3"
+                  className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-3 sm:p-3.5 flex flex-col justify-between gap-2.5 sm:gap-3 min-w-0"
                 >
                   <div className="flex items-start justify-between gap-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">

@@ -399,7 +399,7 @@ export function TeamSetupView({
             <p className="text-xs font-semibold text-[#F5B700]">
               {isEditing ? 'Editar Clube' : `Bem-vindo, ${username}`}
             </p>
-            <h1 className="font-display text-[28px] sm:text-4xl font-bold tracking-wide text-[#F8FAFC] text-balance">
+            <h1 className="font-display text-[23px] sm:text-4xl font-bold tracking-wide leading-tight text-[#F8FAFC] text-balance break-words">
               {isEditing ? 'Atualizar Dados do Time' : 'Cadastre Seu Time'}
             </h1>
             <p className="text-xs sm:text-sm text-[#94A3B8] mt-1">
@@ -420,17 +420,17 @@ export function TeamSetupView({
 
         <form onSubmit={handleSave} className="space-y-4">
           {/* Crest / Logo Section */}
-          <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-4 sm:p-5 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-5 space-y-4 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
               <div>
-                <h2 className="font-display text-xl font-bold text-[#F8FAFC]">
+                <h2 className="font-display text-lg sm:text-xl font-bold text-[#F8FAFC]">
                   Brasão ou Logo do Time
                 </h2>
                 <p className="text-xs text-[#94A3B8]">
                   Envie uma imagem pronta ou crie seu escudo personalizado na hora.
                 </p>
               </div>
-              <div className="grid grid-cols-2 p-1 rounded-xl bg-[#0B0E14] border border-[#232B3A] shrink-0">
+              <div className="grid grid-cols-2 p-1 rounded-xl bg-[#0B0E14] border border-[#232B3A] w-full sm:w-auto sm:shrink-0">
                 <button
                   type="button"
                   onClick={() => setCrestType('builder')}
@@ -519,7 +519,7 @@ export function TeamSetupView({
                       <label className="block text-xs text-[#94A3B8] mb-1">
                         Formato do escudo
                       </label>
-                      <div className="grid grid-cols-4 gap-1.5">
+                      <div className="grid grid-cols-2 min-[380px]:grid-cols-4 gap-1.5">
                         {SHAPES.map((s) => (
                           <button
                             key={s.key}
@@ -562,7 +562,7 @@ export function TeamSetupView({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-3">
                     <div>
                       <span className="block text-xs text-[#94A3B8] mb-1.5">Cor 1</span>
                       <div className="flex flex-wrap gap-1.5">
@@ -633,7 +633,7 @@ export function TeamSetupView({
           </section>
 
           {/* Club Identity & Location */}
-          <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 space-y-4">
+          <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-5 space-y-4 min-w-0">
             <h2 className="font-display text-xl font-bold text-[#F8FAFC]">Identidade do Clube</h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -714,7 +714,7 @@ export function TeamSetupView({
                     key={mod}
                     type="button"
                     onClick={() => setPreferredFormat(mod)}
-                    className={`min-h-[44px] px-3 rounded-xl text-xs sm:text-sm font-bold border transition-colors whitespace-nowrap shrink-0 ${
+                    className={`min-h-[42px] sm:min-h-[44px] px-2 sm:px-3 rounded-xl text-[11px] sm:text-sm font-bold border transition-colors ${
                       preferredFormat === mod
                         ? 'bg-[#F5B700] text-[#0B0E14] border-[#F5B700]'
                         : 'bg-[#0B0E14] text-[#94A3B8] border-[#232B3A] hover:text-[#F8FAFC]'

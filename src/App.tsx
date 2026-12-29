@@ -1130,7 +1130,7 @@ function ArenaAppContent() {
   };
 
   return (
-    <div className="min-h-dvh bg-[var(--app-bg)] text-[var(--app-text)] flex">
+    <div className="min-h-dvh max-w-full overflow-x-clip bg-[var(--app-bg)] text-[var(--app-text)] flex">
       {/* Desktop Sticky Flush Sidebar Rail (lg+) */}
       <aside
         aria-label="Navegação lateral agrupada"
@@ -1147,19 +1147,19 @@ function ArenaAppContent() {
       />
 
       {/* Right Column: Compact Top Header + Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col app-main-pb">
+      <div className="flex-1 min-w-0 max-w-full flex flex-col app-main-pb">
         {/* Cross-Platform Top Bar (safe-area aware for iOS notch, Android & PC) */}
         <header className="aura-header-rim sticky top-0 z-30 pt-safe px-safe bg-[var(--app-header-bg)] backdrop-blur-xl border-b border-[var(--app-border)]">
-          <div className="w-full max-w-6xl mx-auto h-[56px] lg:h-[60px] px-3.5 sm:px-6 flex items-center justify-between gap-3">
+          <div className="w-full max-w-6xl mx-auto h-[52px] lg:h-[60px] px-2.5 sm:px-6 flex items-center justify-between gap-1.5 sm:gap-3">
             {/* Left: Mobile menu button + brand | Desktop breadcrumb */}
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+            <div className="flex items-center gap-1 sm:gap-2 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
                 aria-label="Abrir menu"
-                className="lg:hidden h-9 w-9 rounded-lg flex items-center justify-center text-[var(--app-text)] hover:bg-[var(--app-surface-hover)] transition-colors shrink-0 cursor-pointer"
+                className="lg:hidden h-8 w-8 sm:h-9 sm:w-9 rounded-lg flex items-center justify-center text-[var(--app-text)] hover:bg-[var(--app-surface-hover)] transition-colors shrink-0 cursor-pointer"
               >
-                <Menu className="w-[19px] h-[19px]" strokeWidth={1.9} />
+                <Menu className="w-[18px] h-[18px]" strokeWidth={1.9} />
               </button>
 
               {activeTab !== 'home' && (
@@ -1167,9 +1167,9 @@ function ArenaAppContent() {
                   type="button"
                   onClick={goBack}
                   aria-label="Voltar para página anterior"
-                  className="h-9 w-9 rounded-lg flex items-center justify-center text-[var(--app-muted)] hover:text-[var(--app-text)] hover:bg-[var(--app-surface-hover)] transition-colors shrink-0 cursor-pointer"
+                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg flex items-center justify-center text-[var(--app-muted)] hover:text-[var(--app-text)] hover:bg-[var(--app-surface-hover)] transition-colors shrink-0 cursor-pointer"
                 >
-                  <ArrowLeft className="w-[17px] h-[17px]" strokeWidth={2} />
+                  <ArrowLeft className="w-[16px] h-[16px]" strokeWidth={2} />
                 </button>
               )}
 
@@ -1181,9 +1181,9 @@ function ArenaAppContent() {
                   navigateTo('home');
                 }}
                 aria-label={appConfig.appName}
-                className="aura-wordmark lg:hidden whitespace-nowrap shrink-0 ml-0.5"
+                className="aura-wordmark lg:hidden whitespace-nowrap shrink-0 ml-0.5 min-w-0"
               >
-                <span className="aura-wordmark-text text-[18px] min-[400px]:text-[21px]">
+                <span className="aura-wordmark-text text-[15px] min-[380px]:text-[18px] min-[420px]:text-[20px]">
                   {appConfig.appName}
                 </span>
                 <span className="aura-wordmark-track" aria-hidden="true">
@@ -1204,15 +1204,15 @@ function ArenaAppContent() {
             </div>
 
             {/* Right: Quick search, theme toggle & concise sign-out action */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setQuickSearchOpen(true)}
                 aria-label="Buscar campeonato, time ou jogo"
                 title="Buscar (Ctrl+K)"
-                className="h-9 w-9 sm:w-auto sm:h-[38px] sm:px-3 rounded-xl bg-[var(--app-surface)] border border-[var(--app-border)] hover:border-[#F5B700]/45 text-[var(--app-muted)] hover:text-[var(--app-text)] flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="h-8 w-8 sm:w-auto sm:h-[38px] sm:px-3 rounded-xl bg-[var(--app-surface)] border border-[var(--app-border)] hover:border-[#F5B700]/45 text-[var(--app-muted)] hover:text-[var(--app-text)] flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Search className="w-4 h-4 shrink-0" />
+                <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 <span className="hidden md:inline text-xs font-medium">Buscar...</span>
                 <kbd className="hidden lg:inline-flex items-center rounded border border-[var(--app-border)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--app-muted)] leading-none">
                   Ctrl K
@@ -1234,13 +1234,13 @@ function ArenaAppContent() {
         </header>
 
         {appConfig.announcementBanner && (
-          <div className="bg-[var(--app-surface)] border-b border-[#F5B700]/30 px-4 py-2 text-center text-xs sm:text-sm font-medium text-[var(--app-text)]">
+          <div className="bg-[var(--app-surface)] border-b border-[#F5B700]/30 px-3 py-2 text-center text-xs sm:text-sm font-medium text-[var(--app-text)] break-words">
             {appConfig.announcementBanner}
           </div>
         )}
 
         {/* Main Content Container */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-page-safe pt-3 sm:pt-5">
+        <main className="flex-1 w-full max-w-6xl min-w-0 mx-auto px-page-safe pt-2.5 sm:pt-5 overflow-x-clip">
         <div key={activeTab} className="aura-page-enter">
         {needsRootEmailVerification && firebaseUser && (
           <div className="mb-5 rounded-2xl bg-[#151B26] border border-[#F5B700]/55 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

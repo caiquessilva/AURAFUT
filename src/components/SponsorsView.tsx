@@ -112,12 +112,12 @@ export function SponsorsView({ appName = 'AURA FUT', onBack }: SponsorsViewProps
           className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-black/40"
         />
 
-        <div className="relative z-10 px-4 py-6 sm:px-7 sm:py-8 lg:px-9 lg:py-10 max-w-2xl space-y-3 sm:space-y-3.5">
+        <div className="relative z-10 px-3.5 py-5 sm:px-7 sm:py-8 lg:px-9 lg:py-10 max-w-2xl space-y-2.5 sm:space-y-3.5">
           <p className="text-xs font-semibold tracking-wide text-[#FDE68A]">
             Para todas as quebradas, negócios e marcas
           </p>
 
-          <h1 className="font-display text-[30px] min-[400px]:text-[36px] sm:text-[44px] lg:text-[50px] font-extrabold tracking-wide leading-[1.03] text-white text-balance">
+          <h1 className="font-display text-[25px] min-[390px]:text-[32px] sm:text-[44px] lg:text-[50px] font-extrabold tracking-wide leading-[1.05] text-white text-balance break-words">
             Enquanto muita marca briga por clique, a sua entra na roda da quadra.
           </h1>
 

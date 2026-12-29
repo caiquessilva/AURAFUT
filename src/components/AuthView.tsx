@@ -531,9 +531,9 @@ export function AuthView({
     <div className="min-h-dvh bg-[#0B0E14] text-[#F8FAFC] flex flex-col overflow-x-clip">
       {/* Standard Cross-Platform Top Bar (matches App.tsx across Android, iPhone & Web) */}
       <header className="aura-header-rim sticky top-0 z-30 pt-safe px-safe bg-[#0B0E14]/90 backdrop-blur-xl border-b border-[#232B3A]">
-        <div className="max-w-6xl mx-auto h-[58px] sm:h-[64px] px-3.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="max-w-6xl mx-auto h-[52px] sm:h-[64px] px-2.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
           <div className="aura-wordmark whitespace-nowrap shrink-0 select-none pointer-events-none">
-            <span className="aura-wordmark-text text-[20px] min-[400px]:text-[24px] sm:text-[28px]">
+            <span className="aura-wordmark-text text-[17px] min-[390px]:text-[21px] sm:text-[28px]">
               {appConfig.appName}
             </span>
             <span className="aura-wordmark-track" aria-hidden="true">
@@ -548,16 +548,16 @@ export function AuthView({
               aria-label={isMuted ? 'Ativar som' : 'Silenciar som'}
               aria-pressed={!isMuted}
               title={isMuted ? 'Ativar som' : 'Silenciar som'}
-              className={`h-9 w-9 sm:h-[38px] sm:w-[38px] rounded-xl border flex items-center justify-center transition-all cursor-pointer shrink-0 ${
+              className={`h-8 w-8 sm:h-[38px] sm:w-[38px] rounded-xl border flex items-center justify-center transition-all cursor-pointer shrink-0 ${
                 isMuted
                   ? 'bg-[#151B26] border-[#232B3A] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[#F5B700]/45'
                   : 'bg-[#151B26] border-[#F5B700]/55 text-[#F5B700] shadow-[0_0_16px_rgba(245,183,0,0.16)]'
               }`}
             >
               {isMuted ? (
-                <VolumeX className="w-[18px] h-[18px] shrink-0" />
+                <VolumeX className="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" />
               ) : (
-                <Volume2 className="w-[18px] h-[18px] shrink-0" />
+                <Volume2 className="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" />
               )}
             </button>
             <ThemeToggle theme={theme} onChange={setTheme} compact />
@@ -577,9 +577,9 @@ export function AuthView({
           />
         ) : (
         <>
-        <div className="aura-page-enter grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5 items-stretch">
+        <div className="aura-page-enter grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5 items-stretch">
           {/* Left Anime Key-Visual Arena Card (strictly official black, gold & emerald palette) */}
-          <section className="relative lg:col-span-6 min-h-[228px] sm:min-h-[270px] lg:min-h-[520px] rounded-2xl overflow-hidden bg-black border border-[#F5B700]/35 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] flex flex-col justify-between p-4 sm:p-6 lg:p-8">
+          <section className="relative lg:col-span-6 min-h-[172px] sm:min-h-[260px] lg:min-h-[520px] rounded-2xl overflow-hidden bg-black border border-[#F5B700]/35 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)] flex flex-col justify-between p-3.5 sm:p-6 lg:p-8">
             {/* Anime-styled obsidian & blazing gold stadium artwork */}
             {!heroImgFailed && (
               <img
@@ -641,10 +641,10 @@ export function AuthView({
             </div>
 
             {/* Center Focal Anchor: Official Brand Crest with Golden Aura Halo */}
-            <div className="relative z-10 my-3.5 lg:my-0 flex flex-col items-start gap-3 sm:gap-5 max-w-lg">
+            <div className="relative z-10 my-2.5 sm:my-3.5 lg:my-0 flex flex-row sm:flex-col items-center sm:items-start gap-3 sm:gap-5 max-w-lg">
               {!logoImgFailed && (
-                <div className="solo-crest-aura isolate">
-                  <div className="w-20 h-20 sm:w-28 sm:h-28 lg:w-32 lg:h-32 rounded-2xl overflow-hidden bg-black/95 border border-[#F5B700]/75 shadow-[0_18px_48px_rgba(0,0,0,0.92)] ring-1 ring-[#FDE68A]/45">
+                <div className="solo-crest-aura isolate shrink-0">
+                  <div className="w-14 h-14 sm:w-28 sm:h-28 lg:w-32 lg:h-32 rounded-xl sm:rounded-2xl overflow-hidden bg-black/95 border border-[#F5B700]/75 shadow-[0_18px_48px_rgba(0,0,0,0.92)] ring-1 ring-[#FDE68A]/45">
                     <img
                       src={BRAND_LOGO_URL}
                       alt="Marca oficial AURA FUT"
@@ -658,11 +658,11 @@ export function AuthView({
                 </div>
               )}
 
-              <div className="space-y-2.5">
-                <h1 className="solo-headline-aura font-display text-[34px] sm:text-4xl lg:text-[54px] font-extrabold tracking-tight leading-[0.98] text-white text-balance">
+              <div className="space-y-1 sm:space-y-2.5 min-w-0">
+                <h1 className="solo-headline-aura font-display text-[23px] min-[390px]:text-[28px] sm:text-4xl lg:text-[54px] font-extrabold tracking-tight leading-[1.02] text-white text-balance">
                   O jogo de rua com aura de estádio.
                 </h1>
-                <p className="text-xs sm:text-sm text-zinc-200/90 leading-relaxed max-w-md">
+                <p className="text-[11.5px] sm:text-sm text-zinc-200/90 leading-snug sm:leading-relaxed max-w-md">
                   Cadastre seu time, suba de nível em cada rodada e dispute campeonatos com tabelas inteligentes, códigos exclusivos e identidade própria.
                 </p>
               </div>
@@ -681,15 +681,15 @@ export function AuthView({
           </section>
 
           {/* Right Form Panel */}
-          <section className="relative lg:col-span-6 flex flex-col justify-center solo-system-frame rounded-2xl bg-[#151B26] p-4 sm:p-6 lg:p-8">
+          <section className="relative lg:col-span-6 flex flex-col justify-center solo-system-frame rounded-2xl bg-[#151B26] p-3.5 sm:p-6 lg:p-8 min-w-0">
             <span aria-hidden="true" className="solo-corner top-0 left-0 border-t-2 border-l-2 rounded-tl-2xl" />
             <span aria-hidden="true" className="solo-corner top-0 right-0 border-t-2 border-r-2 rounded-tr-2xl" />
             <span aria-hidden="true" className="solo-corner bottom-0 left-0 border-b-2 border-l-2 rounded-bl-2xl" />
             <span aria-hidden="true" className="solo-corner bottom-0 right-0 border-b-2 border-r-2 rounded-br-2xl" />
 
-            <div className="w-full max-w-md mx-auto space-y-3.5 sm:space-y-4">
-              <div className="space-y-1.5">
-                <h2 className="font-display text-3xl sm:text-4xl font-extrabold tracking-wide text-[#F8FAFC] text-balance leading-tight">
+            <div className="w-full max-w-md mx-auto space-y-3 sm:space-y-4">
+              <div className="space-y-1">
+                <h2 className="font-display text-2xl sm:text-4xl font-extrabold tracking-wide text-[#F8FAFC] text-balance leading-tight">
                   {mode === 'register' ? 'Crie sua conta' : 'Bem-vindo de volta'}
                 </h2>
                 <p className="text-xs sm:text-sm text-[#94A3B8]">
@@ -700,7 +700,7 @@ export function AuthView({
               </div>
 
               {/* Segmented Auth Mode Switch */}
-              <div className="grid grid-cols-2 p-1 rounded-xl bg-[#0B0E14] border border-[#232B3A]">
+              <div className="grid grid-cols-2 p-1 rounded-xl bg-[#0B0E14] border border-[#232B3A] gap-1">
                 <button
                   type="button"
                   disabled={!appConfig.allowNewRegistrations}
@@ -708,7 +708,7 @@ export function AuthView({
                     setMode('register');
                     setErrorMsg('');
                   }}
-                  className={`min-h-[44px] rounded-lg text-sm font-bold transition-colors whitespace-nowrap shrink-0 disabled:opacity-40 cursor-pointer ${
+                  className={`min-h-[42px] px-2 rounded-lg text-xs sm:text-sm font-bold transition-colors leading-tight disabled:opacity-40 cursor-pointer ${
                     mode === 'register'
                       ? 'bg-[#F5B700] text-[#0B0E14]'
                       : 'text-[#94A3B8] hover:text-[#F8FAFC]'
@@ -722,7 +722,7 @@ export function AuthView({
                     setMode('login');
                     setErrorMsg('');
                   }}
-                  className={`min-h-[44px] rounded-lg text-sm font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`min-h-[42px] px-2 rounded-lg text-xs sm:text-sm font-bold transition-colors leading-tight cursor-pointer ${
                     mode === 'login'
                       ? 'bg-[#F5B700] text-[#0B0E14]'
                       : 'text-[#94A3B8] hover:text-[#F8FAFC]'

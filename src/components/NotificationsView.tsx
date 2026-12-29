@@ -648,7 +648,7 @@ export function NotificationsView({
       {/* Compact Header + Segmented Filter (text-only, no logo mark) */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1 min-w-0">
-          <h1 className="font-display text-[28px] sm:text-4xl font-extrabold tracking-wide leading-tight text-[#F8FAFC] text-balance">
+          <h1 className="font-display text-[24px] sm:text-4xl font-extrabold tracking-wide leading-tight text-[#F8FAFC] text-balance break-words">
             Avisos
           </h1>
           <p className="text-xs sm:text-sm text-[#94A3B8] tabular-nums">
@@ -664,11 +664,11 @@ export function NotificationsView({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-[#151B26] border border-[#232B3A] self-start sm:self-auto shrink-0">
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-[#151B26] border border-[#232B3A] w-full sm:w-auto sm:shrink-0">
           <button
             type="button"
             onClick={() => setFilter('all')}
-            className={`min-h-[38px] px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors ${
+            className={`min-h-[38px] px-2.5 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors ${
               filter === 'all'
                 ? 'bg-[#F5B700] text-[#0B0E14]'
                 : 'text-[#94A3B8] hover:text-[#F8FAFC]'
@@ -679,7 +679,7 @@ export function NotificationsView({
           <button
             type="button"
             onClick={() => setFilter('unread')}
-            className={`min-h-[38px] px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors ${
+            className={`min-h-[38px] px-2.5 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors ${
               filter === 'unread'
                 ? 'bg-[#F5B700] text-[#0B0E14]'
                 : 'text-[#94A3B8] hover:text-[#F8FAFC]'
@@ -694,7 +694,7 @@ export function NotificationsView({
       {filter === 'all' && (
         <section
           aria-label="Lembretes automáticos gratuitos"
-          className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/30 p-4 sm:p-5 space-y-3.5"
+          className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/30 p-3.5 sm:p-5 space-y-3 sm:space-y-3.5 min-w-0"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="space-y-0.5 min-w-0">

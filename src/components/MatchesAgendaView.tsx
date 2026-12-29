@@ -153,7 +153,7 @@ export function MatchesAgendaView({
       {/* Header + Próximos / Resultados Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div className="space-y-1 min-w-0">
-          <h1 className="font-display text-[28px] sm:text-4xl font-extrabold tracking-wide leading-tight text-[#F8FAFC] text-balance">
+          <h1 className="font-display text-[24px] sm:text-4xl font-extrabold tracking-wide leading-tight text-[#F8FAFC] text-balance break-words">
             Agenda de Jogos
           </h1>
           <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
@@ -163,11 +163,11 @@ export function MatchesAgendaView({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-[#151B26] border border-[#232B3A] self-start sm:self-auto shrink-0">
+        <div className="grid grid-cols-2 p-1 rounded-xl bg-[#151B26] border border-[#232B3A] w-full sm:w-auto sm:shrink-0">
           <button
             type="button"
             onClick={() => setTab('scheduled')}
-            className={`min-h-[40px] px-3 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 tabular-nums transition-colors ${
+            className={`min-h-[38px] sm:min-h-[40px] px-2 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors ${
               tab === 'scheduled'
                 ? 'bg-[#F5B700] text-[#0B0E14]'
                 : 'text-[#94A3B8] hover:text-[#F8FAFC]'
@@ -178,7 +178,7 @@ export function MatchesAgendaView({
           <button
             type="button"
             onClick={() => setTab('finished')}
-            className={`min-h-[40px] px-3 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 tabular-nums transition-colors ${
+            className={`min-h-[38px] sm:min-h-[40px] px-2 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors ${
               tab === 'finished'
                 ? 'bg-[#F5B700] text-[#0B0E14]'
                 : 'text-[#94A3B8] hover:text-[#F8FAFC]'
@@ -384,7 +384,7 @@ export function MatchesAgendaView({
                     return (
                       <article
                         key={m.id}
-                        className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] hover:border-[#F5B700]/40 p-5 flex flex-col justify-between gap-4 transition-colors"
+                        className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] hover:border-[#F5B700]/40 p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4 min-w-0 transition-colors"
                       >
                         {/* Top Metadata Row (Zero Pills) */}
                         <div className="flex items-center justify-between gap-3 text-xs">
@@ -403,8 +403,8 @@ export function MatchesAgendaView({
                         </div>
 
                         {/* Center Matchup Row: Clear Crest + Team Comparison */}
-                        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 py-1">
-                          <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-3 py-1 min-w-0">
+                          <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
                             <CrestAvatar
                               crestType={homeTeamObj?.crestType || 'builder'}
                               crestImageUrl={homeTeamObj?.crestImageUrl}
@@ -414,42 +414,42 @@ export function MatchesAgendaView({
                             />
                             <div className="min-w-0">
                               <p
-                                className={`text-sm sm:text-base font-bold truncate ${
+                                className={`text-[13px] sm:text-base font-bold truncate ${
                                   isHome ? 'text-[#10B981]' : 'text-[#F8FAFC]'
                                 }`}
                               >
                                 {m.homeTeamName}
                               </p>
-                              <p className="text-[11px] text-[#F5B700]">
-                                {isHome ? 'Seu time · Mandante (2 coletes)' : 'Mandante · 2 coletes'}
+                              <p className="text-[10px] sm:text-[11px] text-[#F5B700] truncate">
+                                {isHome ? 'Seu time · 2 coletes' : 'Mandante · 2 coletes'}
                               </p>
                             </div>
                           </div>
 
-                          <div className="px-2 text-center shrink-0">
-                            <span className="font-mono text-lg sm:text-xl font-bold tabular-nums text-[#F8FAFC] block">
+                          <div className="px-1 sm:px-2 text-center shrink-0">
+                            <span className="font-mono text-base sm:text-xl font-bold tabular-nums text-[#F8FAFC] block">
                               {m.status === 'finished'
                                 ? `${m.homeScore} x ${m.awayScore}`
                                 : 'vs'}
                             </span>
                             {m.status === 'finished' && m.decidedByPenalties && (
-                              <span className="font-mono text-[11px] font-semibold tabular-nums text-[#F5B700] block mt-0.5">
+                              <span className="font-mono text-[10px] sm:text-[11px] font-semibold tabular-nums text-[#F5B700] block mt-0.5">
                                 ({m.homePenalties ?? 0} x {m.awayPenalties ?? 0} pên.)
                               </span>
                             )}
                           </div>
 
-                          <div className="flex items-center justify-end gap-2.5 min-w-0 text-right">
+                          <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 min-w-0 text-right">
                             <div className="min-w-0">
                               <p
-                                className={`text-sm sm:text-base font-bold truncate ${
+                                className={`text-[13px] sm:text-base font-bold truncate ${
                                   !isHome ? 'text-[#10B981]' : 'text-[#F8FAFC]'
                                 }`}
                               >
                                 {m.awayTeamName}
                               </p>
-                              <p className="text-[11px] text-[#94A3B8]">
-                                {!isHome ? 'Seu time · Visitante (1 colete)' : 'Visitante · 1 colete'}
+                              <p className="text-[10px] sm:text-[11px] text-[#94A3B8] truncate">
+                                {!isHome ? 'Seu time · 1 colete' : 'Visitante · 1 colete'}
                               </p>
                             </div>
                             <CrestAvatar
@@ -472,7 +472,7 @@ export function MatchesAgendaView({
 
                         {/* Bottom Footer: Location + Art & Calendar Export */}
                         <div className="pt-3 border-t border-[#232B3A] flex flex-wrap items-center justify-between gap-2 text-xs text-[#94A3B8]">
-                          <span className="truncate flex-1 min-w-[140px]">{m.location}</span>
+                          <span className="truncate flex-1 min-w-0">{m.location}</span>
                           <div className="flex items-center gap-2 shrink-0">
                             <button
                               type="button"
