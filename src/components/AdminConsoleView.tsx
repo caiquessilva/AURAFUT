@@ -1384,7 +1384,7 @@ export function AdminConsoleView({
       </div>
 
       {/* Admin Sub-Navigation Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 rounded-xl bg-[#151B26] border border-[#232B3A]">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar aura-scroll-fade p-1 rounded-xl bg-[var(--app-surface)] border border-[var(--app-border)]">
         {(
           [
             { id: 'teams', label: `Clubes (${allTeams.length})`, Icon: Users },

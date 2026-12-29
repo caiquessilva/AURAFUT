@@ -16,7 +16,12 @@ import {
   MODALITY_LABELS,
   Team,
 } from '../types';
-import { downloadMatchIcs, getMatchOutcome, parseScheduledDayToIso } from '../lib/schedule';
+import {
+  daysUntilMatch,
+  downloadMatchIcs,
+  getMatchOutcome,
+  parseScheduledDayToIso,
+} from '../lib/schedule';
 import { CrestAvatar } from './CrestAvatar';
 import { MatchCardGeneratorModal } from './MatchCardGeneratorModal';
 
@@ -207,7 +212,7 @@ export function MatchesAgendaView({
             )}
           </div>
 
-          <div className="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
+          <div className="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar aura-scroll-fade pb-1">
             <button
               type="button"
               onClick={() => setSelectedChampFilter('all')}
@@ -381,19 +386,33 @@ export function MatchesAgendaView({
                       }
                     }
 
+                    const diffDays =
+                      m.status === 'scheduled' ? daysUntilMatch(m.scheduledDay) : null;
+                    const urgencyLabel =
+                      diffDays === 0 ? 'É hoje' : diffDays === 1 ? 'Amanhã' : null;
+
+                    if (m.status === 'scheduled' && urgencyLabel) {
+                      statusLabel = urgencyLabel;
+                      statusClass = diffDays === 0 ? 'text-[#10B981]' : 'text-[#F5B700]';
+                    }
+
                     return (
                       <article
                         key={m.id}
-                        className="aura-card rounded-2xl bg-[#151B26] border border-[#232B3A] hover:border-[#F5B700]/40 p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4 min-w-0 transition-colors"
+                        className={`aura-card rounded-2xl bg-[var(--app-surface)] border p-3.5 sm:p-5 flex flex-col justify-between gap-3 sm:gap-4 min-w-0 transition-colors ${
+                          diffDays === 0
+                            ? 'border-[#10B981]/55'
+                            : 'border-[var(--app-border)] hover:border-[#F5B700]/40'
+                        }`}
                       >
                         {/* Top Metadata Row (Zero Pills) */}
                         <div className="flex items-center justify-between gap-3 text-xs">
-                          <p className="text-[#94A3B8] tabular-nums truncate">
+                          <p className="text-[var(--app-muted)] tabular-nums truncate">
                             <span className="font-semibold text-[#F5B700]">
                               {champ?.format === 'knockout' ? `Fase ${m.round}` : `Rodada ${m.round}`}
                             </span>{' '}
                             <span aria-hidden="true">·</span>{' '}
-                            <span className="font-semibold text-[#F8FAFC]">{m.scheduledDay}</span>{' '}
+                            <span className="font-semibold text-[var(--app-text)]">{m.scheduledDay}</span>{' '}
                             <span aria-hidden="true">·</span>{' '}
                             <span className="font-mono text-[#10B981]">{m.scheduledTime}</span>
                           </p>
@@ -420,20 +439,20 @@ export function MatchesAgendaView({
                               >
                                 {m.homeTeamName}
                               </p>
-                              <p className="text-[10px] sm:text-[11px] text-[#F5B700] truncate">
+                              <p className="text-[11px] text-[#F5B700] truncate">
                                 {isHome ? 'Seu time · 2 coletes' : 'Mandante · 2 coletes'}
                               </p>
                             </div>
                           </div>
 
                           <div className="px-1 sm:px-2 text-center shrink-0">
-                            <span className="font-mono text-base sm:text-xl font-bold tabular-nums text-[#F8FAFC] block">
+                            <span className="font-mono text-base sm:text-xl font-bold tabular-nums text-[var(--app-text)] block">
                               {m.status === 'finished'
                                 ? `${m.homeScore} x ${m.awayScore}`
                                 : 'vs'}
                             </span>
                             {m.status === 'finished' && m.decidedByPenalties && (
-                              <span className="font-mono text-[10px] sm:text-[11px] font-semibold tabular-nums text-[#F5B700] block mt-0.5">
+                              <span className="font-mono text-[11px] font-semibold tabular-nums text-[#F5B700] block mt-0.5">
                                 ({m.homePenalties ?? 0} x {m.awayPenalties ?? 0} pên.)
                               </span>
                             )}
@@ -443,12 +462,12 @@ export function MatchesAgendaView({
                             <div className="min-w-0">
                               <p
                                 className={`text-[13px] sm:text-base font-bold truncate ${
-                                  !isHome ? 'text-[#10B981]' : 'text-[#F8FAFC]'
+                                  !isHome ? 'text-[#10B981]' : 'text-[var(--app-text)]'
                                 }`}
                               >
                                 {m.awayTeamName}
                               </p>
-                              <p className="text-[10px] sm:text-[11px] text-[#94A3B8] truncate">
+                              <p className="text-[11px] text-[var(--app-muted)] truncate">
                                 {!isHome ? 'Seu time · 1 colete' : 'Visitante · 1 colete'}
                               </p>
                             </div>

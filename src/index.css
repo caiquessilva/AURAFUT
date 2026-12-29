@@ -821,6 +821,44 @@ html[data-theme="light"] .aura-tree-branch.is-active {
   scrollbar-width: none;
 }
 
+@layer components {
+  /* Subtle horizontal edge fade hinting more tabs/chips on touch screens */
+  .aura-scroll-fade {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 22px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      #000 0%,
+      #000 calc(100% - 22px),
+      transparent 100%
+    );
+  }
+  @media (min-width: 1024px) {
+    .aura-scroll-fade {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+
+  /* Native-style drag handle indicator for mobile bottom-sheet modals (< 640px) */
+  @media (max-width: 639px) {
+    .rounded-t-3xl.sm\:rounded-2xl::before {
+      content: '';
+      display: block;
+      width: 36px;
+      height: 4px;
+      border-radius: 9999px;
+      margin: -4px auto 8px auto;
+      background-color: color-mix(in srgb, var(--app-muted) 42%, transparent);
+      flex-shrink: 0;
+    }
+  }
+}
+
 /* Pure CSS Infinite Sponsor Marquee (stadium LED-board opposing tracks) */
 @keyframes auraMarqueeLeft {
   0% {

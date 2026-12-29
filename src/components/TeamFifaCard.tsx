@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import {
   CalendarClock,
   Edit3,
   MapPin,
+  Maximize2,
+  Minimize2,
   ShieldAlert,
   ShieldCheck,
   ShieldPlus,
@@ -23,16 +25,27 @@ const SHIELD_INNER_PATH =
 function UndergroundCrestFrame({
   variant = 'filled',
   idSuffix,
+  clippedImageUrl,
+  clippedImageAlt,
+  imageFit = 'cover',
+  onImageError,
   children,
 }: {
   variant?: 'filled' | 'empty';
   idSuffix: string;
-  children: React.ReactNode;
+  clippedImageUrl?: string;
+  clippedImageAlt?: string;
+  imageFit?: 'cover' | 'contain';
+  onImageError?: () => void;
+  children?: React.ReactNode;
 }) {
-  const goldId = `ug-gold-${idSuffix}`;
-  const clipId = `ug-clip-${idSuffix}`;
-  const sheenId = `ug-sheen-${idSuffix}`;
-  const stripeId = `ug-stripe-${idSuffix}`;
+  const reactId = useId();
+  const safeId = `${idSuffix}-${reactId}`.replace(/[^a-zA-Z0-9_-]/g, '');
+  const goldId = `ug-gold-${safeId}`;
+  const clipId = `ug-clip-${safeId}`;
+  const sheenId = `ug-sheen-${safeId}`;
+  const stripeId = `ug-stripe-${safeId}`;
+  const isCoverPhoto = Boolean(clippedImageUrl && imageFit === 'cover');
 
   return (
     <div className="aura-shield-halo relative w-[min(176px,54vw)] sm:w-[228px] lg:w-[244px] aspect-[260/310] shrink-0 select-none">
@@ -132,8 +145,30 @@ function UndergroundCrestFrame({
             strokeWidth="1.2"
           />
 
-          {/* Metallic top-down lighting sheen */}
-          <rect x="0" y="0" width="260" height="310" fill={`url(#${sheenId})`} />
+          {/* Uploaded photo clipped cleanly to exact shield contour (zero protruding square corners) */}
+          {clippedImageUrl && (
+            <image
+              href={clippedImageUrl}
+              x={isCoverPhoto ? '28' : '46'}
+              y={isCoverPhoto ? '22' : '48'}
+              width={isCoverPhoto ? '204' : '168'}
+              height={isCoverPhoto ? '262' : '196'}
+              preserveAspectRatio={isCoverPhoto ? 'xMidYMid slice' : 'xMidYMid meet'}
+              onError={onImageError}
+            >
+              {clippedImageAlt ? <title>{clippedImageAlt}</title> : null}
+            </image>
+          )}
+
+          {/* Subtle metallic edge vignette when photo fills the shield */}
+          <rect
+            x="0"
+            y="0"
+            width="260"
+            height="310"
+            fill={`url(#${sheenId})`}
+            opacity={isCoverPhoto ? 0.55 : 1}
+          />
         </g>
 
         {/* Fine inner crest rim */}
@@ -162,9 +197,11 @@ function UndergroundCrestFrame({
       </svg>
 
       {/* Optical-centered emblem slot strictly inside the shield (ZERO text inside crest) */}
-      <div className="absolute inset-0 flex items-center justify-center pb-[9%] px-[16%]">
-        {children}
-      </div>
+      {!clippedImageUrl && children && (
+        <div className="absolute inset-0 flex items-center justify-center pb-[9%] px-[16%]">
+          {children}
+        </div>
+      )}
     </div>
   );
 }
@@ -202,6 +239,36 @@ export function TeamFifaCard({
   onCreateTeam,
   onEditTeam,
 }: TeamFifaCardProps) {
+  const [uploadFailed, setUploadFailed] = useState(false);
+  const [crestFit, setCrestFit] = useState<'cover' | 'contain'>(() => {
+    if (typeof window === 'undefined' || !team?.id) return 'cover';
+    return window.localStorage.getItem(`aurafut_crest_fit_${team.id}`) === 'contain'
+      ? 'contain'
+      : 'cover';
+  });
+
+  useEffect(() => {
+    setUploadFailed(false);
+    if (typeof window === 'undefined' || !team?.id) return;
+    setCrestFit(
+      window.localStorage.getItem(`aurafut_crest_fit_${team.id}`) === 'contain'
+        ? 'contain'
+        : 'cover'
+    );
+  }, [team?.id, team?.crestImageUrl]);
+
+  const toggleCrestFit = () => {
+    const next = crestFit === 'cover' ? 'contain' : 'cover';
+    setCrestFit(next);
+    if (typeof window !== 'undefined' && team?.id) {
+      try {
+        window.localStorage.setItem(`aurafut_crest_fit_${team.id}`, next);
+      } catch {
+        // ignore storage quota errors
+      }
+    }
+  };
+
   if (!team) {
     return (
       <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-6 min-w-0">
@@ -254,19 +321,55 @@ export function TeamFifaCard({
     <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#232B3A] p-3.5 sm:p-5 min-w-0">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-7 items-center">
         {/* Underground Football Crest: STRICTLY the team image/logo, zero text inside */}
-        <div className="md:col-span-5 flex flex-col items-center gap-3">
-          <UndergroundCrestFrame variant="filled" idSuffix={team.id.slice(-8)}>
+        <div className="md:col-span-5 flex flex-col items-center gap-2">
+          <UndergroundCrestFrame
+            variant="filled"
+            idSuffix={team.id.slice(-8)}
+            clippedImageUrl={
+              team.crestType === 'upload' && team.crestImageUrl && !uploadFailed
+                ? team.crestImageUrl
+                : undefined
+            }
+            clippedImageAlt={`Brasão do ${team.name}`}
+            imageFit={crestFit}
+            onImageError={() => setUploadFailed(true)}
+          >
             <CrestAvatar
-              crestType={team.crestType}
-              crestImageUrl={team.crestImageUrl}
+              crestType={team.crestType === 'upload' && uploadFailed ? 'builder' : team.crestType}
+              crestImageUrl={uploadFailed ? undefined : team.crestImageUrl}
               crestBuilder={team.crestBuilder}
               teamName={team.name}
               size="2xl"
               fit="contain"
               frameless
-              className="w-full h-full max-w-[116px] max-h-[116px] sm:max-w-[148px] sm:max-h-[148px] rounded-xl drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]"
+              className="w-full h-full max-w-[116px] max-h-[116px] sm:max-w-[148px] sm:max-h-[148px] drop-shadow-[0_6px_14px_rgba(0,0,0,0.45)]"
             />
           </UndergroundCrestFrame>
+
+          {isTeamOwner && team.crestType === 'upload' && team.crestImageUrl && !uploadFailed && (
+            <button
+              type="button"
+              onClick={toggleCrestFit}
+              title={
+                crestFit === 'cover'
+                  ? 'Encaixar logo inteira dentro do escudo'
+                  : 'Preencher todo o escudo com a imagem'
+              }
+              className="min-h-[28px] px-2.5 rounded-lg bg-[var(--app-bg)] border border-[var(--app-border)] hover:border-[#F5B700]/50 text-[11px] font-medium text-[var(--app-muted)] hover:text-[var(--app-text)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              {crestFit === 'cover' ? (
+                <>
+                  <Minimize2 className="w-3 h-3 shrink-0" />
+                  <span>Encaixar logo</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3 h-3 shrink-0" />
+                  <span>Preencher escudo</span>
+                </>
+              )}
+            </button>
+          )}
 
           {/* Compact mobile info cleanly OUTSIDE the shield */}
           <div className="flex md:hidden flex-col items-center gap-2 w-full max-w-[320px] min-w-0 text-center">

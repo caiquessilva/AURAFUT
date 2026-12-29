@@ -17,7 +17,7 @@ import { SponsorMarquee } from './SponsorMarquee';
 import { PWAInstallButton } from './PWAInstallButton';
 import { MatchCardGeneratorModal } from './MatchCardGeneratorModal';
 import { CrestAvatar } from './CrestAvatar';
-import { getMatchOutcome, parseScheduledDayToIso } from '../lib/schedule';
+import { daysUntilMatch, getMatchOutcome, parseScheduledDayToIso } from '../lib/schedule';
 
 interface HomeViewProps {
   uid: string;
@@ -84,12 +84,30 @@ function NextMatchSpotlight({
   onGenerateArt: () => void;
 }) {
   const mapsUrl = getSafeMapsUrl(match);
+  const diffDays = match.status === 'scheduled' ? daysUntilMatch(match.scheduledDay) : null;
+  const urgencyLabel =
+    diffDays === 0 ? 'É hoje' : diffDays === 1 ? 'Amanhã' : null;
   return (
-    <section className="rounded-xl sm:rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] p-3 sm:p-5 space-y-2.5 sm:space-y-3.5 min-w-0">
+    <section
+      className={`rounded-xl sm:rounded-2xl bg-[var(--app-surface)] border p-3 sm:p-5 space-y-2.5 sm:space-y-3.5 min-w-0 ${
+        diffDays === 0
+          ? 'border-[#10B981]/55 shadow-[0_0_0_1px_rgba(16,185,129,0.18)]'
+          : 'border-[var(--app-border)]'
+      }`}
+    >
       <div className="flex items-center justify-between gap-2 min-w-0">
         <div className="min-w-0">
-          <p className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-wider text-[#F5B700]">
-            {label}
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#F5B700] flex items-center gap-1.5 flex-wrap">
+            <span>{label}</span>
+            {urgencyLabel && (
+              <span
+                className={`normal-case tracking-normal text-[11px] font-bold ${
+                  diffDays === 0 ? 'text-[#10B981]' : 'text-[#F5B700]'
+                }`}
+              >
+                · {urgencyLabel}
+              </span>
+            )}
           </p>
           <p className="text-[11px] sm:text-xs text-[var(--app-muted)] truncate mt-0.5">
             {championship?.name || 'Campeonato'} · Rodada {match.round}
@@ -135,7 +153,7 @@ function NextMatchSpotlight({
             <p className="text-[11.5px] sm:text-sm font-bold text-[var(--app-text)] truncate">
               {match.homeTeamName}
             </p>
-            <p className="text-[10px] text-[var(--app-muted)] hidden sm:block">Mandante · 2 coletes</p>
+            <p className="text-[11px] text-[var(--app-muted)] hidden sm:block">Mandante · 2 coletes</p>
           </div>
         </div>
 
@@ -143,7 +161,7 @@ function NextMatchSpotlight({
           <span className="font-mono text-sm sm:text-lg font-extrabold tabular-nums text-[#F5B700] leading-none">
             {match.scheduledTime || 'A def.'}
           </span>
-          <span className="text-[10px] sm:text-[10.5px] font-medium text-[var(--app-muted)] mt-1 whitespace-nowrap">
+          <span className="text-[11px] font-medium text-[var(--app-muted)] mt-1 whitespace-nowrap">
             {match.scheduledDay || 'Data a definir'}
           </span>
         </div>
@@ -153,7 +171,7 @@ function NextMatchSpotlight({
             <p className="text-[11.5px] sm:text-sm font-bold text-[var(--app-text)] truncate">
               {match.awayTeamName}
             </p>
-            <p className="text-[10px] text-[var(--app-muted)] hidden sm:block">Visitante · 1 colete</p>
+            <p className="text-[11px] text-[var(--app-muted)] hidden sm:block">Visitante · 1 colete</p>
           </div>
           {awayTeam ? (
             <CrestAvatar

@@ -694,18 +694,18 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
             </p>
           </div>
 
-          <div className="grid grid-cols-3 divide-x divide-[#232B3A] border-y border-[#232B3A] py-2.5 sm:py-3 text-center">
+          <div className="grid grid-cols-3 divide-x divide-[var(--app-border)] border-y border-[var(--app-border)] py-2.5 sm:py-3 text-center">
             <div className="px-1 sm:px-2 min-w-0">
               <p className="text-[11px] sm:text-sm font-bold text-[#F5B700]">1. Nomes</p>
-              <p className="text-[10px] sm:text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Digite ou cole</p>
+              <p className="text-[11px] text-[var(--app-muted)] mt-0.5 leading-snug">Digite ou cole</p>
             </div>
             <div className="px-1 sm:px-2 min-w-0">
               <p className="text-[11px] sm:text-sm font-bold text-[#10B981]">2. Sortear</p>
-              <p className="text-[10px] sm:text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Em 1 toque</p>
+              <p className="text-[11px] text-[var(--app-muted)] mt-0.5 leading-snug">Em 1 toque</p>
             </div>
             <div className="px-1 sm:px-2 min-w-0">
-              <p className="text-[11px] sm:text-sm font-bold text-[#F8FAFC]">3. Jogar</p>
-              <p className="text-[10px] sm:text-[11px] text-[#94A3B8] mt-0.5 leading-snug">Mande no grupo</p>
+              <p className="text-[11px] sm:text-sm font-bold text-[var(--app-text)]">3. Jogar</p>
+              <p className="text-[11px] text-[var(--app-muted)] mt-0.5 leading-snug">Mande no grupo</p>
             </div>
           </div>
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { CrestBuilderConfig, DEFAULT_CREST_BUILDER } from '../types';
 
 interface CrestAvatarProps {
@@ -89,6 +89,8 @@ export function CrestAvatar({
   className = '',
 }: CrestAvatarProps) {
   const [imgFailed, setImgFailed] = useState(false);
+  const reactId = useId();
+  const clipId = `crest-clip-${reactId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const cfg = crestBuilder || DEFAULT_CREST_BUILDER;
   const sizeCls = SIZE_MAP[size];
 
@@ -136,7 +138,7 @@ export function CrestAvatar({
     >
       <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-md">
         <defs>
-          <clipPath id={`clip-${cfg.shape}-${cfg.initials}`}>
+          <clipPath id={clipId}>
             <path d={shapePath} />
           </clipPath>
         </defs>
@@ -147,7 +149,7 @@ export function CrestAvatar({
           strokeWidth="4"
           strokeLinejoin="round"
         />
-        <g clipPath={`url(#clip-${cfg.shape}-${cfg.initials})`}>
+        <g clipPath={`url(#${clipId})`}>
           <rect x="50" y="0" width="50" height="100" fill={cfg.secondaryColor} opacity="0.55" />
           <path d="M0 70 H100 V100 H0 Z" fill={cfg.secondaryColor} opacity="0.82" />
         </g>

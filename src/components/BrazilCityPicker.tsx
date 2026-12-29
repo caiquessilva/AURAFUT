@@ -341,7 +341,7 @@ export function BrazilCityPicker({
           </div>
 
           {/* Matching Cities List */}
-          <div className="max-h-52 overflow-y-auto divide-y divide-[#232B3A]/50">
+          <div className="max-h-52 overflow-y-auto divide-y divide-[var(--app-border)]/60">
             {filteredCities.length > 0 ? (
               filteredCities.map((cityLabel) => (
                 <button
@@ -351,11 +351,11 @@ export function BrazilCityPicker({
                     onChange(cityLabel.slice(0, maxLength));
                     setOpen(false);
                   }}
-                  className="w-full px-3.5 py-2.5 text-left text-xs text-[#F8FAFC] hover:bg-[#151B26] flex items-center justify-between gap-2 transition-colors"
+                  className="w-full px-3.5 py-2.5 text-left text-xs text-[var(--app-text)] hover:bg-[var(--app-surface-hover)] flex items-center justify-between gap-2 transition-colors cursor-pointer"
                 >
                   <span className="truncate">{cityLabel}</span>
                   {value.trim().toLowerCase() === cityLabel.toLowerCase() && (
-                    <span className="text-[10px] font-bold text-[#10B981]">Selecionada</span>
+                    <span className="text-[11px] font-bold text-[#10B981]">Selecionada</span>
                   )}
                 </button>
               ))

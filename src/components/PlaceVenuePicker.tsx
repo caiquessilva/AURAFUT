@@ -207,15 +207,15 @@ export function PlaceVenuePicker({
                   type="button"
                   onMouseDown={(ev) => ev.preventDefault()}
                   onClick={() => void handleSelectSuggestion(sug)}
-                  className="w-full text-left px-3.5 py-2.5 border-b border-[#232B3A] last:border-b-0 hover:bg-[#0B0E14] transition-colors flex items-start gap-2.5"
+                  className="w-full text-left px-3.5 py-2.5 border-b border-[var(--app-border)] last:border-b-0 hover:bg-[var(--app-surface-hover)] transition-colors flex items-start gap-2.5 cursor-pointer"
                 >
                   <MapPin className="w-3.5 h-3.5 text-[#10B981] mt-0.5 shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#F8FAFC] truncate">
+                    <p className="text-xs font-semibold text-[var(--app-text)] truncate">
                       {pred.mainText?.text || pred.text.text}
                     </p>
                     {pred.secondaryText?.text && (
-                      <p className="text-[11px] text-[#94A3B8] truncate">
+                      <p className="text-[11px] text-[var(--app-muted)] truncate">
                         {pred.secondaryText.text}
                       </p>
                     )}

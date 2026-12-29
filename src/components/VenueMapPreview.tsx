@@ -8,7 +8,7 @@ import {
   useApiLoadingStatus,
   useMap,
 } from '@vis.gl/react-google-maps';
-import { ExternalLink, Loader2, MapPin } from 'lucide-react';
+import { ExternalLink, MapPin } from 'lucide-react';
 import {
   buildGoogleMapsSearchUrl,
   DEFAULT_MAP_ID,
@@ -68,9 +68,18 @@ export function VenueMapPreview({
           </p>
         </div>
       ) : !isLoaded ? (
-        <div className={`${heightClass} flex items-center justify-center gap-2 text-xs text-[#94A3B8]`}>
-          <Loader2 className="w-4 h-4 animate-spin text-[#10B981]" />
-          Carregando mapa da sede...
+        <div
+          role="status"
+          aria-label="Carregando mapa da sede"
+          className={`${heightClass} relative overflow-hidden bg-[var(--app-surface)] flex flex-col items-center justify-center gap-2`}
+        >
+          <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-[var(--app-surface)] via-[var(--app-surface-hover)] to-[var(--app-surface)]" />
+          <div className="relative z-10 flex flex-col items-center gap-2">
+            <div className="w-9 h-9 rounded-full bg-[#10B981]/15 border border-[#10B981]/30 flex items-center justify-center">
+              <MapPin className="w-4 h-4 text-[#10B981]" />
+            </div>
+            <div className="h-2.5 w-28 rounded-full bg-[var(--app-border)] animate-pulse" />
+          </div>
         </div>
       ) : (
         <div className={`w-full ${heightClass}`}>
@@ -93,10 +102,10 @@ export function VenueMapPreview({
         </div>
       )}
 
-      <div className="px-3.5 py-2.5 bg-[#151B26] border-t border-[#232B3A] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="px-3.5 py-2.5 bg-[var(--app-surface)] border-t border-[var(--app-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold text-[#F8FAFC] truncate">{address}</p>
-          <p className="text-[10px] text-[#94A3B8] font-mono tabular-nums">
+          <p className="text-xs font-semibold text-[var(--app-text)] truncate">{address}</p>
+          <p className="text-[11px] text-[var(--app-muted)] font-mono tabular-nums">
             {lat.toFixed(5)}, {lng.toFixed(5)}
           </p>
         </div>
@@ -104,7 +113,7 @@ export function VenueMapPreview({
           href={mapsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="min-h-[34px] px-3 rounded-lg bg-[#10B981] text-[#0B0E14] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#059669] whitespace-nowrap shrink-0 transition-colors"
+          className="min-h-[36px] px-3 rounded-lg bg-[#10B981] text-[#0B0E14] text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-[#059669] whitespace-nowrap shrink-0 transition-colors"
         >
           Abrir no Google Maps
           <ExternalLink className="w-3.5 h-3.5" />

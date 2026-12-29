@@ -213,6 +213,8 @@ export function ChampionshipsView({
   const [loadingInviteLink, setLoadingInviteLink] = useState(false);
   const [generatingInviteLink, setGeneratingInviteLink] = useState(false);
   const [copiedInviteLink, setCopiedInviteLink] = useState(false);
+  const [copiedPublicLink, setCopiedPublicLink] = useState(false);
+  const [copiedChampId, setCopiedChampId] = useState(false);
 
   // Schedule reset / format switch modal (requires app login password + logs to Admin)
   const [showResetModal, setShowResetModal] = useState(false);
@@ -2698,15 +2700,18 @@ export function ChampionshipsView({
                 const refText = `AURA FUT · Campeonatos\nID Campeonato: ${selectedChamp.id}\nNome: ${selectedChamp.name}`;
                 try {
                   await navigator.clipboard.writeText(refText);
+                  setCopiedChampId(true);
+                  window.setTimeout(() => setCopiedChampId(false), 2000);
                   onToast(`ID copiado para suporte: ${selectedChamp.id}`);
                 } catch {
                   onToast(`ID do campeonato: ${selectedChamp.id}`);
                 }
               }}
               title={`ID do campeonato: ${selectedChamp.id}`}
-              className="min-h-[34px] sm:min-h-[38px] px-2.5 sm:px-3 rounded-xl text-[11px] font-medium text-[#94A3B8] hover:text-[#F5B700] transition-colors whitespace-nowrap cursor-pointer"
+              className="min-h-[34px] sm:min-h-[38px] px-2.5 sm:px-3 rounded-xl text-[11px] font-medium text-[var(--app-muted)] hover:text-[#F5B700] inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer"
             >
-              Reportar erro · ID
+              {copiedChampId && <Check className="w-3.5 h-3.5 text-[#10B981] shrink-0" />}
+              <span>{copiedChampId ? 'ID copiado' : 'Reportar erro · ID'}</span>
             </button>
           </div>
 
@@ -2717,15 +2722,21 @@ export function ChampionshipsView({
                 const publicUrl = `${window.location.origin}/?champ=${encodeURIComponent(selectedChamp.id)}`;
                 try {
                   await navigator.clipboard.writeText(publicUrl);
+                  setCopiedPublicLink(true);
+                  window.setTimeout(() => setCopiedPublicLink(false), 2000);
                   onToast('Link público copiado para compartilhar no WhatsApp!');
                 } catch {
                   onToast(`Link público: ${publicUrl}`);
                 }
               }}
-              className="min-h-[38px] sm:min-h-[44px] px-3 sm:px-3.5 rounded-xl bg-[#151B26] border border-[#10B981]/45 text-[#10B981] font-semibold text-xs sm:text-sm flex items-center gap-1.5 hover:bg-[#10B981]/10 max-w-full leading-tight transition-colors cursor-pointer"
+              className="min-h-[38px] sm:min-h-[44px] px-3 sm:px-3.5 rounded-xl bg-[var(--app-surface)] border border-[#10B981]/45 text-[#10B981] font-semibold text-xs sm:text-sm flex items-center gap-1.5 hover:bg-[#10B981]/10 max-w-full leading-tight transition-colors cursor-pointer"
             >
-              <Share2 className="w-4 h-4 shrink-0" />
-              <span>Copiar link público</span>
+              {copiedPublicLink ? (
+                <Check className="w-4 h-4 shrink-0" />
+              ) : (
+                <Share2 className="w-4 h-4 shrink-0" />
+              )}
+              <span>{copiedPublicLink ? 'Link copiado' : 'Copiar link público'}</span>
             </button>
 
             {publicMode ? (
@@ -2840,17 +2851,17 @@ export function ChampionshipsView({
                 </span>
               </p>
               {selectedChamp.creationType === 'admin_managed' && (
-                <span className="px-2 py-0.5 rounded-md bg-[#F5B700]/15 border border-[#F5B700]/40 text-[10px] font-bold text-[#F5B700]">
+                <span className="px-2 py-0.5 rounded-md bg-[#F5B700]/15 border border-[#F5B700]/40 text-[11px] font-bold text-[#F5B700]">
                   Oficial
                 </span>
               )}
               {selectedChamp.accessMode === 'private_invite' ? (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0B0E14] border border-[#232B3A] text-[10px] font-bold text-[#F8FAFC]">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--app-bg)] border border-[var(--app-border)] text-[11px] font-bold text-[var(--app-text)]">
                   <KeyRound className="w-3 h-3 text-[#F5B700]" />
                   Privado · Convite Individual
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#10B981]/15 border border-[#10B981]/40 text-[10px] font-bold text-[#10B981]">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#10B981]/15 border border-[#10B981]/40 text-[11px] font-bold text-[#10B981]">
                   <Globe className="w-3 h-3" />
                   Aberto ao Público
                 </span>
@@ -3775,15 +3786,15 @@ export function ChampionshipsView({
                         </td>
                         <td className="py-3 pl-3 text-right">
                           {isChampion ? (
-                            <span className="inline-block rounded-md px-2 py-0.5 text-[10px] font-bold bg-[#F5B700]/20 text-[#F5B700]">
+                            <span className="inline-block rounded-md px-2 py-0.5 text-[11px] font-bold bg-[#F5B700]/20 text-[#F5B700]">
                               Campeão
                             </span>
                           ) : isMathematicallyOut ? (
-                            <span className="inline-block rounded-md px-2 py-0.5 text-[10px] font-bold bg-[#EF4444]/15 text-[#EF4444]">
+                            <span className="inline-block rounded-md px-2 py-0.5 text-[11px] font-bold bg-[#EF4444]/15 text-[#EF4444]">
                               Eliminado
                             </span>
                           ) : isLeader ? (
-                            <span className="inline-block rounded-md px-2 py-0.5 text-[10px] font-bold bg-[#10B981]/20 text-[#10B981]">
+                            <span className="inline-block rounded-md px-2 py-0.5 text-[11px] font-bold bg-[#10B981]/20 text-[#10B981]">
                               Líder
                             </span>
                           ) : (
@@ -5712,7 +5723,7 @@ export function ChampionshipsView({
 
       {/* Filter, Search & View Mode Toolbar */}
       <div className="space-y-3">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar p-1 rounded-xl bg-[#151B26] border border-[#232B3A]">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar aura-scroll-fade p-1 rounded-xl bg-[var(--app-surface)] border border-[var(--app-border)]">
           {(
             [
               { key: 'open', label: 'Inscrições abertas' },
@@ -6038,7 +6049,7 @@ export function ChampionshipsView({
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') setSelectedChampId(c.id);
                       }}
-                      className="cursor-pointer hover:bg-[#0B0E14]/70 transition-colors"
+                      className="cursor-pointer hover:bg-[var(--app-surface-hover)]/70 transition-colors"
                     >
                       <td className="py-3.5 px-4 sm:px-5">
                         <div className="flex items-center gap-2 min-w-0">
