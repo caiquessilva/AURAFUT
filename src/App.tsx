@@ -1130,7 +1130,7 @@ function ArenaAppContent() {
   };
 
   return (
-    <div className="min-h-dvh max-w-full overflow-x-clip bg-[var(--app-bg)] text-[var(--app-text)] flex">
+    <div className="min-h-dvh max-w-full overflow-x-clip bg-[var(--app-bg)] text-[var(--app-text)] flex flex-col lg:flex-row">
       {/* Desktop Sticky Flush Sidebar Rail (lg+) */}
       <aside
         aria-label="Navegação lateral agrupada"
@@ -1582,7 +1582,7 @@ function ArenaAppContent() {
       {/* Mobile & Tablet Fixed Bottom Tab Bar (Thumb Zone, 5 clean tabs incl. Grupos drawer trigger) */}
       <nav
         aria-label="Navegação principal"
-        className="aura-header-rim lg:hidden fixed bottom-0 left-0 right-0 z-40 app-bottom-nav bg-[var(--app-nav-bg)] backdrop-blur-xl border-t border-[var(--app-border)] grid grid-cols-5 items-stretch"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 app-bottom-nav bg-[var(--app-nav-bg)] backdrop-blur-xl border-t border-[var(--app-border)] grid grid-cols-5 items-stretch"
       >
         {(
           [

@@ -294,6 +294,7 @@ html.theme-transitioning *::after {
   }
 }
 
+@layer components {
 .aura-wordmark {
   position: relative;
   display: inline-flex;
@@ -312,6 +313,7 @@ html.theme-transitioning *::after {
     letter-spacing: 0.145em;
     filter: drop-shadow(0 0 10px rgba(245, 183, 0, 0.32));
   }
+}
 }
 
 .aura-wordmark-text {
@@ -673,6 +675,7 @@ html[data-theme="light"] select {
   }
 }
 .app-bottom-nav {
+  width: 100%;
   height: calc(3.75rem + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   padding-left: env(safe-area-inset-left, 0px);
@@ -1251,10 +1254,7 @@ html[data-theme="light"] .solo-cta-google {
   animation: auraPageReveal 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.aura-header-rim {
-  position: relative;
-}
-
+@layer components {
 .aura-header-rim::after {
   content: '';
   position: absolute;
@@ -1278,6 +1278,7 @@ html[data-theme="light"] .aura-header-rim::after {
     rgba(154, 107, 0, 0.22) 50%,
     transparent 100%
   );
+}
 }
 
 .aura-card {
