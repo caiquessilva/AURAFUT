@@ -15,7 +15,6 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  Timestamp,
   updateDoc,
   where,
   writeBatch,
@@ -65,11 +64,12 @@ import {
   reportMapsQuotaIfNeeded,
 } from '../lib/maps';
 import {
+  buildPrivateInviteUrl,
+  buildPrivateInviteWhatsappUrl,
   formatDiscordInvite,
   generatePrivateInviteLinkCode,
   generateSafeId,
   generateTeamInviteCode,
-  INVITE_CODE_TTL_MS,
   isRootOwnerEmail,
   isValidShortInviteCode,
   LIMITS,
@@ -201,20 +201,22 @@ export function ChampionshipsView({
   const [onlyMyTeam, setOnlyMyTeam] = useState(false);
   const [artMatch, setArtMatch] = useState<{ match: MatchItem; roundLabel: string } | null>(null);
 
-  // Single-use 8-character invite code (valid for 20 min, admin-only management)
+  // Single permanent reusable invite link per private championship (no 20-min expiry)
   const [activeInviteLinkCode, setActiveInviteLinkCode] = useState<string | null>(null);
-  const [activeInviteExpiresAtMs, setActiveInviteExpiresAtMs] = useState<number | null>(null);
-  const [lastUsedInviteInfo, setLastUsedInviteInfo] = useState<{
-    code: string;
-    teamId: string;
-    usedAtMs: number;
-  } | null>(null);
-  const [inviteClockMs, setInviteClockMs] = useState<number>(() => Date.now());
+  const [activeInviteReusable, setActiveInviteReusable] = useState(false);
+  const [activeInviteUseCount, setActiveInviteUseCount] = useState(0);
   const [loadingInviteLink, setLoadingInviteLink] = useState(false);
   const [generatingInviteLink, setGeneratingInviteLink] = useState(false);
+  const [upgradingInviteLink, setUpgradingInviteLink] = useState(false);
   const [copiedInviteLink, setCopiedInviteLink] = useState(false);
+  const [copiedInviteUrl, setCopiedInviteUrl] = useState(false);
   const [copiedPublicLink, setCopiedPublicLink] = useState(false);
   const [copiedChampId, setCopiedChampId] = useState(false);
+  const [removeTeamTarget, setRemoveTeamTarget] = useState<{
+    teamId: string;
+    teamName: string;
+  } | null>(null);
+  const [removingTeamBusy, setRemovingTeamBusy] = useState(false);
 
   // Schedule reset / format switch modal (requires app login password + logs to Admin)
   const [showResetModal, setShowResetModal] = useState(false);
@@ -432,11 +434,11 @@ export function ChampionshipsView({
     setOnlyMyTeam(false);
   }, [selectedChamp]);
 
-  // Load active single-use 8-char invite code for selected private championship (admin only)
+  // Load single permanent reusable invite link for selected private championship (admin/owner)
   useEffect(() => {
     setActiveInviteLinkCode(null);
-    setActiveInviteExpiresAtMs(null);
-    setLastUsedInviteInfo(null);
+    setActiveInviteReusable(false);
+    setActiveInviteUseCount(0);
     if (!selectedChamp || selectedChamp.accessMode !== 'private_invite' || !isAdmin) {
       setLoadingInviteLink(false);
       return;
@@ -454,55 +456,36 @@ export function ChampionshipsView({
           )
         );
         if (!active) return;
-        const now = Date.now();
-        let foundActiveCode: string | null = null;
-        let foundActiveExp: number | null = null;
-        let latestUsed: { code: string; teamId: string; usedAtMs: number } | null = null;
+        let foundCode: string | null = null;
+        let foundReusable = false;
+        let foundUseCount = 0;
 
         for (const d of snap.docs) {
           const data = d.data() as {
             status?: string;
-            expiresAt?: { toMillis?: () => number; seconds?: number };
-            usedAt?: { toMillis?: () => number; seconds?: number };
-            usedByTeamId?: string;
+            reusable?: boolean;
+            useCount?: number;
           };
-          const expMs =
-            typeof data.expiresAt?.toMillis === 'function'
-              ? data.expiresAt.toMillis()
-              : typeof data.expiresAt?.seconds === 'number'
-              ? data.expiresAt.seconds * 1000
-              : 0;
-          if (data.status === 'active' && d.id.length === 8 && expMs > now) {
-            if (!foundActiveExp || expMs > foundActiveExp) {
-              foundActiveCode = d.id;
-              foundActiveExp = expMs;
-            }
-          }
-          if (data.status === 'used') {
-            const usedMs =
-              typeof data.usedAt?.toMillis === 'function'
-                ? data.usedAt.toMillis()
-                : typeof data.usedAt?.seconds === 'number'
-                ? data.usedAt.seconds * 1000
-                : 0;
-            if (!latestUsed || usedMs > latestUsed.usedAtMs) {
-              latestUsed = {
-                code: d.id,
-                teamId: data.usedByTeamId || '',
-                usedAtMs: usedMs,
-              };
+          if (data.status === 'active' && d.id.length === 8) {
+            const isReuse = data.reusable === true;
+            if (!foundCode || (isReuse && !foundReusable)) {
+              foundCode = d.id;
+              foundReusable = isReuse;
+              foundUseCount =
+                typeof data.useCount === 'number' && Number.isFinite(data.useCount)
+                  ? data.useCount
+                  : 0;
             }
           }
         }
-        setActiveInviteLinkCode(foundActiveCode);
-        setActiveInviteExpiresAtMs(foundActiveExp);
-        setLastUsedInviteInfo(latestUsed);
-        setInviteClockMs(now);
+        setActiveInviteLinkCode(foundCode);
+        setActiveInviteReusable(foundReusable);
+        setActiveInviteUseCount(foundUseCount);
       } catch {
         if (active) {
           setActiveInviteLinkCode(null);
-          setActiveInviteExpiresAtMs(null);
-          setLastUsedInviteInfo(null);
+          setActiveInviteReusable(false);
+          setActiveInviteUseCount(0);
         }
       } finally {
         if (active) setLoadingInviteLink(false);
@@ -513,15 +496,6 @@ export function ChampionshipsView({
       active = false;
     };
   }, [selectedChamp?.id, selectedChamp?.accessMode, selectedChamp?.teamIds.length, isAdmin]);
-
-  // Live 1-second countdown strictly while admin inspects an active expiring code
-  useEffect(() => {
-    if (!isAdmin || !activeInviteLinkCode || !activeInviteExpiresAtMs) return;
-    const timer = window.setInterval(() => {
-      setInviteClockMs(Date.now());
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [isAdmin, activeInviteLinkCode, activeInviteExpiresAtMs]);
 
   useEffect(() => {
     if (!showCreateModal) return;
@@ -925,7 +899,6 @@ export function ChampionshipsView({
     const newId = generateSafeId('champ');
     const generatedInviteCode =
       effectiveAccessMode === 'private_invite' ? generatePrivateInviteLinkCode(8) : null;
-    const generatedExpiresAtMs = generatedInviteCode ? Date.now() + INVITE_CODE_TTL_MS : null;
     try {
       const batch = writeBatch(db);
       const champRef = doc(db, 'championships', newId);
@@ -955,14 +928,15 @@ export function ChampionshipsView({
         updatedAt: serverTimestamp(),
       });
 
-      if (generatedInviteCode && generatedExpiresAtMs) {
+      if (generatedInviteCode) {
         batch.set(doc(db, 'championships', newId, 'inviteLinks', generatedInviteCode), {
           code: generatedInviteCode,
           championshipId: newId,
           createdBy: uid,
           status: 'active',
+          reusable: true,
+          useCount: 0,
           createdAt: serverTimestamp(),
-          expiresAt: Timestamp.fromMillis(generatedExpiresAtMs),
         });
       }
 
@@ -974,7 +948,7 @@ export function ChampionshipsView({
         title: `Campeonato criado: ${cleanName}`.slice(0, LIMITS.NOTIF_TITLE_MAX),
         body: `Campeonato "${cleanName}" publicado (${
           effectiveAccessMode === 'private_invite'
-            ? 'Privado · código único 8 dígitos (20 min)'
+            ? `Privado · link único permanente (${generatedInviteCode})`
             : 'Aberto ao público'
         }) em ${cleanVenue || cleanCity}.`.slice(0, LIMITS.NOTIF_BODY_MAX),
         read: false,
@@ -993,15 +967,18 @@ export function ChampionshipsView({
       setChampDesc('');
       await onRefreshData();
       setSelectedChampId(newId);
-      if (generatedInviteCode && generatedExpiresAtMs) {
+      if (generatedInviteCode) {
+        const shareUrl = buildPrivateInviteUrl(newId, generatedInviteCode);
         setActiveInviteLinkCode(generatedInviteCode);
-        setActiveInviteExpiresAtMs(generatedExpiresAtMs);
-        setInviteClockMs(Date.now());
+        setActiveInviteReusable(true);
+        setActiveInviteUseCount(0);
         try {
-          await navigator.clipboard.writeText(generatedInviteCode);
-          onToast(`Campeonato privado criado! Código ${generatedInviteCode} copiado (uso único · 20 min).`);
+          await navigator.clipboard.writeText(shareUrl);
+          onToast(
+            'Campeonato privado criado! Link único permanente copiado para enviar no WhatsApp.'
+          );
         } catch {
-          onToast(`Campeonato privado criado! Código: ${generatedInviteCode} (uso único · 20 min).`);
+          onToast(`Campeonato privado criado! Código: ${generatedInviteCode} (link único permanente).`);
         }
       } else {
         onToast('Campeonato criado com sucesso!');
@@ -1069,33 +1046,34 @@ export function ChampionshipsView({
         });
       }
       const nextCode = generatePrivateInviteLinkCode(8);
-      const nextExpMs = Date.now() + INVITE_CODE_TTL_MS;
       batch.set(doc(db, 'championships', champ.id, 'inviteLinks', nextCode), {
         code: nextCode,
         championshipId: champ.id,
         createdBy: uid,
         status: 'active',
+        reusable: true,
+        useCount: 0,
         createdAt: serverTimestamp(),
-        expiresAt: Timestamp.fromMillis(nextExpMs),
       });
       await batch.commit();
       setActiveInviteLinkCode(nextCode);
-      setActiveInviteExpiresAtMs(nextExpMs);
-      setInviteClockMs(Date.now());
+      setActiveInviteReusable(true);
+      setActiveInviteUseCount(0);
+      const shareUrl = buildPrivateInviteUrl(champ.id, nextCode);
       try {
-        await navigator.clipboard.writeText(nextCode);
-        setCopiedInviteLink(true);
-        setTimeout(() => setCopiedInviteLink(false), 2400);
+        await navigator.clipboard.writeText(shareUrl);
+        setCopiedInviteUrl(true);
+        setTimeout(() => setCopiedInviteUrl(false), 2400);
         onToast(
           revokePrevious
-            ? `Novo código ${nextCode} gerado e copiado! O anterior foi desativado.`
-            : `Código ${nextCode} gerado e copiado (uso único · 20 min)!`
+            ? 'Novo link permanente gerado e copiado! O link anterior foi desativado.'
+            : 'Link permanente gerado e copiado! Compartilhe com os times convidados.'
         );
       } catch {
         onToast(
           revokePrevious
-            ? `Novo código ${nextCode} gerado! O anterior foi desativado.`
-            : `Código ${nextCode} pronto para copiar (uso único · 20 min)!`
+            ? 'Novo link permanente gerado! O anterior foi desativado.'
+            : `Link permanente pronto! Código: ${nextCode}`
         );
       }
     } catch (err) {
@@ -1105,14 +1083,107 @@ export function ChampionshipsView({
     }
   }
 
+  async function handleMakeInvitePermanent(champ: Championship, code: string) {
+    if (!isAdmin || !code) return;
+    setUpgradingInviteLink(true);
+    try {
+      await updateDoc(doc(db, 'championships', champ.id, 'inviteLinks', code), {
+        reusable: true,
+        status: 'active',
+      });
+      setActiveInviteReusable(true);
+      onToast('Link convertido para permanente! Agora todos os times convidados podem usar.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `championships/${champ.id}/inviteLinks/${code}`);
+    } finally {
+      setUpgradingInviteLink(false);
+    }
+  }
+
+  async function handleCopyInviteUrl(champ: Championship, code: string) {
+    const shareUrl = buildPrivateInviteUrl(champ.id, code);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedInviteUrl(true);
+      setTimeout(() => setCopiedInviteUrl(false), 2400);
+      onToast('Link único copiado! Envie aos times pelo WhatsApp ou grupo.');
+    } catch {
+      onToast(`Copie o link: ${shareUrl}`);
+    }
+  }
+
   async function handleCopyShareInviteLink(_champ: Championship, code: string) {
     try {
       await navigator.clipboard.writeText(code);
       setCopiedInviteLink(true);
       setTimeout(() => setCopiedInviteLink(false), 2400);
-      onToast(`Código ${code} copiado! Envie para 1 time convidado.`);
+      onToast(`Código ${code} copiado!`);
     } catch {
       onToast(`Copie o código: ${code}`);
+    }
+  }
+
+  async function handleConfirmRemoveTeamFromChamp() {
+    if (!selectedChamp || !removeTeamTarget || !canDeleteChamp) return;
+    if (selectedChamp.status !== 'open' || matches.length > 0) {
+      setRemoveTeamTarget(null);
+      onToast('Reinicie a tabela antes de excluir um time de um campeonato já iniciado.');
+      return;
+    }
+
+    const { teamId, teamName } = removeTeamTarget;
+    setRemovingTeamBusy(true);
+    try {
+      const nextTeamIds = selectedChamp.teamIds.filter((id) => id !== teamId);
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'championships', selectedChamp.id), {
+        teamIds: nextTeamIds,
+        updatedAt: serverTimestamp(),
+      });
+
+      const ownerUid = teamsMap[teamId]?.ownerId;
+      if (ownerUid) {
+        const notifId = generateSafeId('notif');
+        batch.set(doc(db, 'notifications', notifId), {
+          recipientUid: ownerUid,
+          senderUid: uid,
+          type: 'match_alert',
+          title: `Time removido: ${selectedChamp.name}`.slice(0, LIMITS.NOTIF_TITLE_MAX),
+          body: `O time ${teamName} foi removido do campeonato ${selectedChamp.name} pela administração Master.`.slice(
+            0,
+            LIMITS.NOTIF_BODY_MAX
+          ),
+          read: false,
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      const logId = generateSafeId('audit');
+      const actorName = sanitizeText(
+        auth.currentUser?.displayName || auth.currentUser?.email || 'Master',
+        80
+      );
+      batch.set(doc(db, 'auditLogs', logId), {
+        action: 'remove_team_from_championship',
+        championshipId: selectedChamp.id,
+        championshipName: sanitizeText(selectedChamp.name, 80),
+        actorUid: uid,
+        actorName: actorName || 'Master',
+        removedTeamId: teamId,
+        removedTeamName: sanitizeText(teamName, 60) || 'Clube',
+        reason: 'Exclusão de time pelo usuário Master',
+        brasiliaTimestamp: getBrasiliaNowLabel(),
+        createdAt: serverTimestamp(),
+      });
+
+      await batch.commit();
+      setRemoveTeamTarget(null);
+      await onRefreshData();
+      onToast(`${teamName} foi removido do campeonato.`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `championships/${selectedChamp.id}`);
+    } finally {
+      setRemovingTeamBusy(false);
     }
   }
 
@@ -1134,53 +1205,74 @@ export function ChampionshipsView({
     const parsed = parsePrivateInviteToken(codeToRedeem);
     const cleanCode = parsed.code;
     if (cleanCode.length < 3 || cleanCode.length > 32) {
-      setInviteRedeemError('Digite o código de 8 caracteres (letras e números) enviado pela organização.');
+      setInviteRedeemError('Cole o link ou digite o código de 8 caracteres enviado pelo organizador.');
       return;
     }
 
     setRedeemingInvite(true);
     try {
-      // 1) Try single-use 8-character expiring code (inviteLinks/{code})
+      // 1) Try permanent reusable (or legacy) 8-character invite code (inviteLinks/{code})
       if (isValidShortInviteCode(cleanCode)) {
         const linkRef = doc(db, 'championships', champ.id, 'inviteLinks', cleanCode);
         const linkSnap = await getDoc(linkRef).catch(() => null);
         if (linkSnap?.exists()) {
           const linkData = linkSnap.data() as {
             status?: string;
+            reusable?: boolean;
             expiresAt?: { toMillis?: () => number; seconds?: number };
             maxUses?: number;
             useCount?: number;
           };
+          const isReusable = linkData.reusable === true;
           const hasMaxUses =
-            typeof linkData.maxUses === 'number' && typeof linkData.useCount === 'number';
-          if (linkData.status === 'used' || (hasMaxUses && linkData.useCount! >= linkData.maxUses!)) {
+            !isReusable &&
+            typeof linkData.maxUses === 'number' &&
+            typeof linkData.useCount === 'number';
+          if (linkData.status === 'revoked') {
             setInviteRedeemError(
-              'Este código já atingiu o limite de usos e foi bloqueado. Solicite um novo código à organização.'
+              'Este link foi desativado pela organização. Solicite o link atualizado ao organizador.'
+            );
+            return;
+          }
+          if (
+            !isReusable &&
+            (linkData.status === 'used' || (hasMaxUses && linkData.useCount! >= linkData.maxUses!))
+          ) {
+            setInviteRedeemError(
+              'Este código antigo era de uso único e já foi utilizado. Solicite o novo link ao organizador.'
             );
             return;
           }
           if (linkData.status !== 'active') {
-            setInviteRedeemError('Este código foi desativado pelo administrador. Solicite um novo código.');
+            setInviteRedeemError('Este link não está mais ativo. Solicite um novo link ao organizador.');
             return;
           }
-          const expiresMs =
-            typeof linkData.expiresAt?.toMillis === 'function'
-              ? linkData.expiresAt.toMillis()
-              : typeof linkData.expiresAt?.seconds === 'number'
-              ? linkData.expiresAt.seconds * 1000
-              : 0;
-          if (!expiresMs || Date.now() >= expiresMs) {
-            setInviteRedeemError(
-              'Este código expirou (validade de 20 minutos). Solicite um novo código à organização.'
-            );
-            return;
+          if (!isReusable && linkData.expiresAt) {
+            const expiresMs =
+              typeof linkData.expiresAt?.toMillis === 'function'
+                ? linkData.expiresAt.toMillis()
+                : typeof linkData.expiresAt?.seconds === 'number'
+                ? linkData.expiresAt.seconds * 1000
+                : 0;
+            if (expiresMs > 0 && Date.now() >= expiresMs) {
+              setInviteRedeemError(
+                'Este código antigo expirou. Solicite o novo link permanente ao organizador.'
+              );
+              return;
+            }
           }
+
           const batch = writeBatch(db);
-          const nextUseCount = hasMaxUses ? linkData.useCount! + 1 : undefined;
-          const nextLinkStatus = hasMaxUses && nextUseCount! < linkData.maxUses! ? 'active' : 'used';
+          const hasUseCount = typeof linkData.useCount === 'number';
+          const nextUseCount = hasUseCount ? linkData.useCount! + 1 : undefined;
+          const nextLinkStatus = isReusable
+            ? 'active'
+            : hasMaxUses && nextUseCount! < linkData.maxUses!
+            ? 'active'
+            : 'used';
           batch.update(linkRef, {
             status: nextLinkStatus,
-            ...(hasMaxUses ? { useCount: nextUseCount } : {}),
+            ...(hasUseCount ? { useCount: nextUseCount } : {}),
             usedAt: serverTimestamp(),
             usedByTeamId: myTeam.id,
             usedByUid: uid,
@@ -1195,8 +1287,8 @@ export function ChampionshipsView({
             recipientUid: champ.organizerId,
             senderUid: uid,
             type: 'champ_invite',
-            title: `Novo time via código: ${myTeam.name}`.slice(0, LIMITS.NOTIF_TITLE_MAX),
-            body: `O time ${myTeam.name} entrou no campeonato ${champ.name} usando o código único ${cleanCode}. Esse código foi bloqueado para novos acessos.`.slice(
+            title: `Novo time no ${champ.name}: ${myTeam.name}`.slice(0, LIMITS.NOTIF_TITLE_MAX),
+            body: `O time ${myTeam.name} entrou no campeonato privado ${champ.name} pelo link de convite (${cleanCode}).`.slice(
               0,
               LIMITS.NOTIF_BODY_MAX
             ),
@@ -1210,7 +1302,7 @@ export function ChampionshipsView({
             window.sessionStorage.removeItem('aurafut_pending_invite');
           } catch {}
           await onRefreshData();
-          onToast(`${myTeam.name} entrou no campeonato! O código usado foi bloqueado automaticamente.`);
+          onToast(`${myTeam.name} entrou no campeonato!`);
           return;
         }
       }
@@ -2507,6 +2599,79 @@ export function ChampionshipsView({
     }
   }
 
+  function renderRemoveTeamModal() {
+    if (!removeTeamTarget || !selectedChamp) return null;
+    return (
+      <div
+        className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="remove-team-title"
+      >
+        <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl bg-[#151B26] border border-[#EF4444]/40 p-5 sm:p-6 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              <div className="h-10 w-10 rounded-xl bg-[#EF4444]/15 border border-[#EF4444]/35 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5 text-[#EF4444]" />
+              </div>
+              <div className="min-w-0">
+                <h2
+                  id="remove-team-title"
+                  className="font-display text-2xl font-bold text-[#F8FAFC] leading-tight"
+                >
+                  Excluir Time do Campeonato
+                </h2>
+                <p className="text-xs text-[#94A3B8] mt-0.5 truncate">
+                  {selectedChamp.name}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={removingTeamBusy}
+              onClick={() => setRemoveTeamTarget(null)}
+              aria-label="Fechar aviso"
+              className="h-9 w-9 rounded-xl bg-[#0B0E14] border border-[#232B3A] flex items-center justify-center text-[#94A3B8] hover:text-[#F8FAFC] shrink-0 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <p className="text-xs sm:text-sm text-[#CBD5E1] leading-relaxed">
+            Remover <strong className="text-[#F8FAFC]">{removeTeamTarget.teamName}</strong> de{' '}
+            <strong className="text-[#F8FAFC]">{selectedChamp.name}</strong>? A vaga será liberada imediatamente e a ação ficará registrada no log de auditoria.
+          </p>
+
+          <div className="flex gap-2.5 pt-1">
+            <button
+              type="button"
+              disabled={removingTeamBusy}
+              onClick={() => setRemoveTeamTarget(null)}
+              className="w-1/3 min-h-[46px] rounded-xl bg-[#0B0E14] border border-[#232B3A] text-[#F8FAFC] font-semibold text-sm cursor-pointer disabled:opacity-50"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={removingTeamBusy}
+              onClick={handleConfirmRemoveTeamFromChamp}
+              className="flex-1 min-h-[46px] rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {removingTeamBusy ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Removendo...
+                </>
+              ) : (
+                'Sim, excluir time'
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   function renderDeleteChampModal() {
     if (!canDeleteChamp || !deleteChampTarget) return null;
     return (
@@ -3048,116 +3213,160 @@ export function ChampionshipsView({
           )}
         </section>
 
-        {/* Admin Single-Use 8-Character Invite Code Card */}
+        {/* Single Permanent Reusable Private Invite Link Card */}
         {isAdmin && selectedChamp.accessMode === 'private_invite' && (() => {
-          const remainingMs = activeInviteExpiresAtMs
-            ? Math.max(0, activeInviteExpiresAtMs - inviteClockMs)
-            : 0;
-          const isCodeExpired = Boolean(activeInviteLinkCode) && remainingMs === 0;
-          const remMin = String(Math.floor(remainingMs / 60000)).padStart(2, '0');
-          const remSec = String(Math.floor((remainingMs % 60000) / 1000)).padStart(2, '0');
-          const lastUsedTeamName = lastUsedInviteInfo?.teamId
-            ? teamsMap[lastUsedInviteInfo.teamId]?.name || 'outro time'
-            : 'um time';
+          const shareUrl = activeInviteLinkCode
+            ? buildPrivateInviteUrl(selectedChamp.id, activeInviteLinkCode)
+            : '';
+          const whatsappUrl = activeInviteLinkCode
+            ? buildPrivateInviteWhatsappUrl(
+                selectedChamp.id,
+                selectedChamp.name,
+                activeInviteLinkCode
+              )
+            : '';
 
           return (
-            <section className="rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-5 space-y-3">
+            <section className="rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-5 space-y-3.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                   <KeyRound className="w-4 h-4 text-[#F5B700] shrink-0" />
                   <h2 className="font-display text-lg font-bold text-[#F8FAFC]">
-                    Código de convite (uso único · 20 min)
+                    Link único do campeonato privado
                   </h2>
                 </div>
-                <button
-                  type="button"
-                  disabled={generatingInviteLink}
-                  onClick={() =>
-                    handleGenerateOrRotateInviteLink(
-                      selectedChamp,
-                      Boolean(activeInviteLinkCode && !isCodeExpired)
-                    )
-                  }
-                  className="min-h-[36px] px-3 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-xs font-semibold text-[#F8FAFC] hover:border-[#F5B700]/60 inline-flex items-center gap-1.5 self-start sm:self-auto disabled:opacity-60"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${generatingInviteLink ? 'animate-spin' : ''}`} />
-                  {generatingInviteLink ? 'Gerando...' : 'Gerar novo código'}
-                </button>
+                {activeInviteLinkCode && (
+                  <button
+                    type="button"
+                    disabled={generatingInviteLink}
+                    onClick={() => handleGenerateOrRotateInviteLink(selectedChamp, true)}
+                    className="min-h-[36px] px-3 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-xs font-semibold text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[#F5B700]/50 inline-flex items-center gap-1.5 self-start sm:self-auto disabled:opacity-60 transition-colors cursor-pointer"
+                  >
+                    <RefreshCw
+                      className={`w-3.5 h-3.5 ${generatingInviteLink ? 'animate-spin' : ''}`}
+                    />
+                    {generatingInviteLink ? 'Trocando...' : 'Substituir link'}
+                  </button>
+                )}
               </div>
 
-              <p className="text-xs text-[#94A3B8]">
-                Código de 8 letras e números válido por 20 minutos para 1 único time. Assim que um time entrar, o código é bloqueado automaticamente para impedir reuso.
+              <p className="text-xs text-[#94A3B8] leading-relaxed">
+                Este é o <strong className="text-[#F8FAFC]">único link permanente</strong> do campeonato — não expira e todos os times que receberem conseguem entrar enquanto houver vagas abertas. A responsabilidade pela divulgação é do criador; se algum time entrar indevidamente, usuários Master podem excluí-lo antes de gerar a tabela.
               </p>
 
               {loadingInviteLink ? (
                 <InviteRowSkeleton count={1} />
-              ) : activeInviteLinkCode && !isCodeExpired ? (
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-                  <div className="flex-1 min-h-[52px] px-4 rounded-xl bg-[#0B0E14] border border-[#F5B700]/40 flex items-center justify-between gap-3">
-                    <span className="font-mono text-xl sm:text-2xl font-extrabold tracking-[0.22em] text-[#F8FAFC] select-all">
-                      {activeInviteLinkCode}
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-[#F5B700] whitespace-nowrap">
-                      <Clock className="w-3.5 h-3.5" />
-                      {remMin}:{remSec}
-                    </span>
+              ) : activeInviteLinkCode ? (
+                <div className="space-y-3">
+                  {!activeInviteReusable && (
+                    <div className="rounded-xl bg-[#F5B700]/10 border border-[#F5B700]/40 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                      <p className="text-xs text-[#F8FAFC]">
+                        Este código foi criado no modelo antigo (uso único). Ative o modo permanente para liberar todos os times no mesmo link.
+                      </p>
+                      <button
+                        type="button"
+                        disabled={upgradingInviteLink}
+                        onClick={() =>
+                          handleMakeInvitePermanent(selectedChamp, activeInviteLinkCode)
+                        }
+                        className="min-h-[36px] px-3.5 rounded-lg bg-[#F5B700] text-[#0B0E14] text-xs font-bold whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer"
+                      >
+                        {upgradingInviteLink ? 'Ativando...' : 'Tornar permanente'}
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="rounded-xl bg-[#0B0E14] border border-[#F5B700]/40 px-3.5 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-medium text-[#94A3B8] mb-0.5">
+                        Link para compartilhar com os times
+                      </p>
+                      <p className="font-mono text-xs text-[#F8FAFC] break-all select-all">
+                        {shareUrl}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#151B26] border border-[#232B3A] font-mono text-xs font-bold tracking-wider text-[#F5B700]">
+                        {activeInviteLinkCode}
+                      </span>
+                      {activeInviteReusable && (
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#10B981]/15 border border-[#10B981]/35 text-[11px] font-bold text-[#10B981] whitespace-nowrap">
+                          Permanente
+                        </span>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex flex-col sm:flex-row gap-2 shrink-0">
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                     <button
                       type="button"
-                      onClick={() => handleCopyShareInviteLink(selectedChamp, activeInviteLinkCode)}
-                      className="min-h-[52px] px-4 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] text-[#0B0E14] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                      onClick={() => handleCopyInviteUrl(selectedChamp, activeInviteLinkCode)}
+                      className="min-h-[48px] px-4 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] text-[#0B0E14] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
                     >
-                      {copiedInviteLink ? (
+                      {copiedInviteUrl ? (
                         <>
                           <Check className="w-4 h-4" />
-                          Copiado!
+                          Link copiado!
                         </>
                       ) : (
                         <>
                           <Copy className="w-4 h-4" />
-                          Copiar código
+                          Copiar link
                         </>
                       )}
                     </button>
                     <a
-                      href={`https://wa.me/?text=${encodeURIComponent(
-                        `Convite oficial — ${selectedChamp.name}\n\nCódigo único: ${activeInviteLinkCode}\nValidade: 20 minutos (uso único para 1 time)\nRegra de coletes: mandante 2 coletes · visitante 1 colete\n\nEntre no AURA FUT, acesse o torneio e informe o código acima para confirmar sua vaga.`
-                      )}`}
+                      href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="min-h-[52px] px-4 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0B0E14] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-colors"
+                      className="min-h-[48px] px-4 rounded-xl bg-[#10B981] hover:bg-[#059669] text-[#0B0E14] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
                     >
                       <MessageCircle className="w-4 h-4" />
-                      WhatsApp
+                      Enviar no WhatsApp
                     </a>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyShareInviteLink(selectedChamp, activeInviteLinkCode)}
+                      className="min-h-[48px] px-4 rounded-xl bg-[#0B0E14] border border-[#232B3A] hover:border-[#F5B700]/50 text-[#F8FAFC] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+                    >
+                      {copiedInviteLink ? (
+                        <>
+                          <Check className="w-4 h-4 text-[#10B981]" />
+                          Código copiado!
+                        </>
+                      ) : (
+                        <>
+                          <KeyRound className="w-4 h-4 text-[#F5B700]" />
+                          Copiar código
+                        </>
+                      )}
+                    </button>
                   </div>
+
+                  {activeInviteUseCount > 0 && (
+                    <p className="text-[11px] text-[#94A3B8]">
+                      Entradas confirmadas por este link:{' '}
+                      <strong className="text-[#F8FAFC] font-mono tabular-nums">
+                        {activeInviteUseCount}
+                      </strong>
+                    </p>
+                  )}
                 </div>
               ) : (
                 <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <p className="text-xs text-[#94A3B8]">
-                    {isCodeExpired
-                      ? `O código ${activeInviteLinkCode} expirou após 20 minutos.`
-                      : lastUsedInviteInfo
-                      ? `Último código (${lastUsedInviteInfo.code}) já utilizado por ${lastUsedTeamName} e bloqueado para outros times.`
-                      : 'Nenhum código ativo no momento.'}
+                    Nenhum link ativo para este campeonato ainda. Gere o link único permanente para enviar aos times.
                   </p>
                   <button
                     type="button"
                     disabled={generatingInviteLink}
                     onClick={() => handleGenerateOrRotateInviteLink(selectedChamp, false)}
-                    className="min-h-[40px] px-4 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] text-[#0B0E14] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-60"
+                    className="min-h-[42px] px-4 rounded-xl bg-[#F5B700] hover:bg-[#D9A300] text-[#0B0E14] text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer"
                   >
                     <KeyRound className="w-4 h-4" />
-                    {generatingInviteLink ? 'Gerando...' : 'Gerar código'}
+                    {generatingInviteLink ? 'Gerando...' : 'Gerar link único'}
                   </button>
                 </div>
-              )}
-
-              {activeInviteLinkCode && !isCodeExpired && lastUsedInviteInfo && (
-                <p className="text-[11px] text-[#94A3B8]">
-                  Código anterior <span className="font-mono text-[#F8FAFC]">{lastUsedInviteInfo.code}</span> já utilizado por {lastUsedTeamName} (bloqueado).
-                </p>
               )}
             </section>
           );
@@ -3174,10 +3383,10 @@ export function ChampionshipsView({
                 <KeyRound className="w-5 h-5 text-[#F5B700] shrink-0 mt-0.5" />
                 <div>
                   <h2 className="font-display text-lg font-bold text-[#F8FAFC]">
-                    Campeonato privado · Entrada por código
+                    Campeonato privado · Entrada por convite
                   </h2>
                   <p className="text-xs text-[#94A3B8] mt-0.5">
-                    Digite o código de 8 caracteres (letras e números) enviado pela organização. Cada código vale por 20 minutos e funciona apenas para 1 time.
+                    Cole o link ou digite o código de 8 caracteres enviado pelo organizador do campeonato para confirmar a vaga do seu time.
                   </p>
                 </div>
               </div>
@@ -3785,23 +3994,44 @@ export function ChampionshipsView({
                           </div>
                         </td>
                         <td className="py-3 pl-3 text-right">
-                          {isChampion ? (
-                            <span className="inline-block rounded-md px-2 py-0.5 text-[11px] font-bold bg-[#F5B700]/20 text-[#F5B700]">
-                              Campeão
-                            </span>
-                          ) : isMathematicallyOut ? (
-                            <span className="inline-block rounded-md px-2 py-0.5 text-[11px] font-bold bg-[#EF4444]/15 text-[#EF4444]">
-                              Eliminado
-                            </span>
-                          ) : isLeader ? (
-                            <span className="inline-block rounded-md px-2 py-0.5 text-[11px] font-bold bg-[#10B981]/20 text-[#10B981]">
-                              Líder
-                            </span>
-                          ) : (
-                            <span className="inline-block rounded-md px-2 py-0.5 text-[10px] font-medium bg-[var(--app-bg)] border border-[var(--app-border)] text-[var(--app-muted)]">
-                              Na disputa
-                            </span>
-                          )}
+                          <div className="inline-flex items-center justify-end gap-2">
+                            {isChampion ? (
+                              <span className="inline-block rounded-md px-2 py-0.5 text-[11px] font-bold bg-[#F5B700]/20 text-[#F5B700]">
+                                Campeão
+                              </span>
+                            ) : isMathematicallyOut ? (
+                              <span className="inline-block rounded-md px-2 py-0.5 text-[11px] font-bold bg-[#EF4444]/15 text-[#EF4444]">
+                                Eliminado
+                              </span>
+                            ) : isLeader ? (
+                              <span className="inline-block rounded-md px-2 py-0.5 text-[11px] font-bold bg-[#10B981]/20 text-[#10B981]">
+                                Líder
+                              </span>
+                            ) : (
+                              <span className="inline-block rounded-md px-2 py-0.5 text-[11px] font-medium bg-[var(--app-bg)] border border-[var(--app-border)] text-[var(--app-muted)]">
+                                Na disputa
+                              </span>
+                            )}
+                            {canDeleteChamp &&
+                              selectedChamp.status === 'open' &&
+                              matches.length === 0 && (
+                                <button
+                                  type="button"
+                                  title={`Excluir ${row.teamName}`}
+                                  aria-label={`Excluir ${row.teamName}`}
+                                  onClick={() =>
+                                    setRemoveTeamTarget({
+                                      teamId: row.teamId,
+                                      teamName: row.teamName,
+                                    })
+                                  }
+                                  className="min-h-[30px] px-2 rounded-lg bg-[#EF4444]/12 border border-[#EF4444]/35 text-[11px] font-bold text-[#EF4444] hover:bg-[#EF4444]/20 inline-flex items-center gap-1 cursor-pointer transition-colors"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  Excluir
+                                </button>
+                              )}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -4138,24 +4368,44 @@ export function ChampionshipsView({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {selectedChamp.teamIds.map((tid, idx) => {
                       const club = teamsMap[tid];
+                      const clubName = club?.name || 'Clube';
                       return (
                         <div
                           key={tid}
-                          className="rounded-xl bg-[#0B0E14] border border-[#232B3A] px-3 py-2.5 flex items-center gap-2.5"
+                          className="rounded-xl bg-[#0B0E14] border border-[#232B3A] px-3 py-2.5 flex items-center justify-between gap-2.5"
                         >
-                          <span className="font-mono text-xs text-[#94A3B8] w-5">{idx + 1}.</span>
-                          {club && (
-                            <CrestAvatar
-                              crestType={club.crestType}
-                              crestImageUrl={club.crestImageUrl}
-                              crestBuilder={club.crestBuilder}
-                              teamName={club.name}
-                              size="sm"
-                            />
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="font-mono text-xs text-[#94A3B8] w-5 shrink-0">{idx + 1}.</span>
+                            {club && (
+                              <CrestAvatar
+                                crestType={club.crestType}
+                                crestImageUrl={club.crestImageUrl}
+                                crestBuilder={club.crestBuilder}
+                                teamName={club.name}
+                                size="sm"
+                              />
+                            )}
+                            <span className="text-xs font-semibold text-[#F8FAFC] truncate">
+                              {clubName}
+                            </span>
+                          </div>
+                          {canDeleteChamp && selectedChamp.status === 'open' && (
+                            <button
+                              type="button"
+                              title={`Excluir ${clubName}`}
+                              aria-label={`Excluir ${clubName}`}
+                              onClick={() =>
+                                setRemoveTeamTarget({
+                                  teamId: tid,
+                                  teamName: clubName,
+                                })
+                              }
+                              className="min-h-[32px] px-2.5 rounded-lg bg-[#EF4444]/12 border border-[#EF4444]/35 text-[11px] font-bold text-[#EF4444] hover:bg-[#EF4444]/20 inline-flex items-center gap-1 shrink-0 cursor-pointer transition-colors"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              Excluir
+                            </button>
                           )}
-                          <span className="text-xs font-semibold text-[#F8FAFC] truncate">
-                            {club?.name || 'Clube'}
-                          </span>
                         </div>
                       );
                     })}
@@ -5638,6 +5888,7 @@ export function ChampionshipsView({
           </div>
         )}
 
+        {renderRemoveTeamModal()}
         {renderDeleteChampModal()}
 
         {artMatch && (
@@ -6511,8 +6762,8 @@ export function ChampionshipsView({
             </div>
 
             {createAccessMode === 'private_invite' && (
-              <div className="rounded-xl bg-[#0B0E14] border border-[#F5B700]/40 px-3.5 py-2.5 text-xs text-[#94A3B8]">
-                Ao criar este campeonato privado, um <strong className="text-[#F5B700]">código de 8 caracteres (letras e números)</strong> será gerado e copiado automaticamente. Ele vale por 20 minutos e funciona para apenas 1 time — depois você pode gerar outro na hora.
+              <div className="rounded-xl bg-[#0B0E14] border border-[#F5B700]/40 px-3.5 py-2.5 text-xs text-[#94A3B8] leading-relaxed">
+                Ao criar este campeonato privado, um <strong className="text-[#F5B700]">link único permanente</strong> será gerado para você enviar direto no WhatsApp. Todos os times que receberem poderão entrar enquanto houver vagas. A responsabilidade pela divulgação é do criador; usuários Master podem excluir qualquer time indevido antes do início da tabela.
               </div>
             )}
 

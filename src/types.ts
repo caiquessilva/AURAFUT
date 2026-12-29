@@ -253,7 +253,7 @@ export interface MatchItem {
 
 export interface AuditLogEntry {
   id: string;
-  action: 'reset_championship_schedule' | 'update_match_score';
+  action: 'reset_championship_schedule' | 'update_match_score' | 'remove_team_from_championship';
   championshipId: string;
   championshipName: string;
   actorUid: string;
@@ -265,6 +265,8 @@ export interface AuditLogEntry {
   previousScore?: string;
   newScore?: string;
   woAbsentTeamId?: string;
+  removedTeamId?: string;
+  removedTeamName?: string;
   reason: string;
   brasiliaTimestamp: string;
   createdAt?: unknown;

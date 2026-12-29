@@ -12,7 +12,6 @@ import {
   query,
   serverTimestamp,
   setDoc,
-  Timestamp,
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
@@ -63,7 +62,6 @@ import {
   generatePrivateInviteLinkCode,
   generateSafeId,
   generateTeamInviteCode,
-  INVITE_CODE_TTL_MS,
   isRootOwnerEmail,
   LIMITS,
   resizeCrestImageToDataUrl,
@@ -832,6 +830,71 @@ export function AdminConsoleView({
     }
   }
 
+  async function handleRemoveTeamFromAdminChamp(
+    champ: Championship,
+    teamId: string,
+    teamName: string
+  ) {
+    const actor = auth.currentUser;
+    if (!actor || !isRootOwnerEmail(actor.email) || !actor.emailVerified) {
+      onToast('Apenas usuários Master podem excluir times de um campeonato.');
+      return;
+    }
+    if (champ.status !== 'open') {
+      onToast('Reinicie a tabela do campeonato antes de remover um time já em jogo.');
+      return;
+    }
+    try {
+      const nextTeamIds = champ.teamIds.filter((id) => id !== teamId);
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'championships', champ.id), {
+        teamIds: nextTeamIds,
+        updatedAt: serverTimestamp(),
+      });
+
+      const ownerUid = teamsMap[teamId]?.ownerId;
+      if (ownerUid) {
+        const notifId = generateSafeId('notif');
+        batch.set(doc(db, 'notifications', notifId), {
+          recipientUid: ownerUid,
+          senderUid: actor.uid,
+          type: 'match_alert',
+          title: `Time removido: ${champ.name}`.slice(0, LIMITS.NOTIF_TITLE_MAX),
+          body: `O time ${teamName} foi removido do campeonato ${champ.name} pela administração Master.`.slice(
+            0,
+            LIMITS.NOTIF_BODY_MAX
+          ),
+          read: false,
+          createdAt: serverTimestamp(),
+        });
+      }
+
+      const logId = generateSafeId('audit');
+      const actorName = sanitizeText(actor.displayName || actor.email || 'Master', 80);
+      batch.set(doc(db, 'auditLogs', logId), {
+        action: 'remove_team_from_championship',
+        championshipId: champ.id,
+        championshipName: sanitizeText(champ.name, 80),
+        actorUid: actor.uid,
+        actorName: actorName || 'Master',
+        removedTeamId: teamId,
+        removedTeamName: sanitizeText(teamName, 60) || 'Clube',
+        reason: 'Exclusão de time pelo usuário Master (Painel Admin)',
+        brasiliaTimestamp: getBrasiliaNowLabel(),
+        createdAt: serverTimestamp(),
+      });
+
+      await batch.commit();
+      setEditingChamp((prev) =>
+        prev && prev.id === champ.id ? { ...prev, teamIds: nextTeamIds } : prev
+      );
+      await onRefreshDatabase();
+      onToast(`${teamName} removido de "${champ.name}".`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `championships/${champ.id}`);
+    }
+  }
+
   async function handleCreateOfficialAdminChamp(e: React.FormEvent) {
     e.preventDefault();
     setCreateAdminChampError('');
@@ -899,9 +962,10 @@ export function AdminConsoleView({
           code: inviteCode,
           championshipId: newId,
           status: 'active',
+          reusable: true,
+          useCount: 0,
           createdBy: actorUid,
           createdAt: serverTimestamp(),
-          expiresAt: Timestamp.fromMillis(Date.now() + INVITE_CODE_TTL_MS),
         });
       }
 
@@ -916,7 +980,7 @@ export function AdminConsoleView({
       await onRefreshDatabase();
       onToast(
         adminChampAccessMode === 'private_invite'
-          ? `Campeonato privado "${cleanName}" criado! Código de 8 dígitos (uso único · 20 min) pronto na tela do campeonato.`
+          ? `Campeonato privado "${cleanName}" criado! Link único permanente pronto na tela do campeonato.`
           : `Campeonato público "${cleanName}" criado pelo Admin!`
       );
     } catch (err) {
@@ -1701,7 +1765,7 @@ export function AdminConsoleView({
                         {isPrivate ? (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0B0E14] border border-[#232B3A] text-[10px] font-bold text-[#F8FAFC]">
                             <KeyRound className="w-3 h-3 text-[#F5B700]" />
-                            Privado (Convite Único)
+                            Privado (Link Único)
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#10B981]/15 border border-[#10B981]/40 text-[10px] font-bold text-[#10B981]">
@@ -2250,6 +2314,13 @@ export function AdminConsoleView({
                           {' '}· Partida <span className="font-mono text-[#94A3B8]">{log.matchId}</span>
                         </>
                       )}
+                    </p>
+                  ) : log.action === 'remove_team_from_championship' ? (
+                    <p className="text-xs text-[#94A3B8]">
+                      Time removido:{' '}
+                      <strong className="text-[#EF4444]">
+                        {log.removedTeamName || log.removedTeamId || '-'}
+                      </strong>
                     </p>
                   ) : (
                     <p className="text-xs text-[#94A3B8]">
@@ -2956,6 +3027,47 @@ export function AdminConsoleView({
               }
               className="w-full p-3.5 rounded-xl bg-[#0B0E14] border border-[#232B3A] text-sm text-[#F8FAFC] resize-none"
             />
+            {editingChamp.teamIds.length > 0 &&
+              auth.currentUser &&
+              isRootOwnerEmail(auth.currentUser.email) &&
+              auth.currentUser.emailVerified && (
+                <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-bold text-[#F8FAFC]">
+                      Times inscritos ({editingChamp.teamIds.length}/{editingChamp.maxTeams})
+                    </p>
+                    {editingChamp.status !== 'open' && (
+                      <span className="text-[11px] text-[#94A3B8]">
+                        Reinicie a tabela para remover
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+                    {editingChamp.teamIds.map((tid) => {
+                      const clubName = teamsMap[tid]?.name || tid;
+                      return (
+                        <div
+                          key={tid}
+                          className="flex items-center justify-between gap-2 rounded-lg bg-[#151B26] border border-[#232B3A] px-2.5 py-2"
+                        >
+                          <span className="text-xs text-[#F8FAFC] truncate">{clubName}</span>
+                          {editingChamp.status === 'open' && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleRemoveTeamFromAdminChamp(editingChamp, tid, clubName)
+                              }
+                              className="min-h-[28px] px-2 rounded-md bg-[#EF4444]/15 border border-[#EF4444]/35 text-[11px] font-bold text-[#EF4444] hover:bg-[#EF4444]/25 shrink-0 cursor-pointer"
+                            >
+                              Excluir
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             <button
               type="submit"
               className="w-full min-h-[48px] rounded-xl bg-[#F5B700] hover:bg-[#D9A300] text-[#0B0E14] font-bold text-sm transition-colors"
@@ -3215,7 +3327,7 @@ export function AdminConsoleView({
               {creatingAdminChamp
                 ? 'Publicando Campeonato...'
                 : adminChampAccessMode === 'private_invite'
-                ? 'Criar Campeonato Privado (Convite Único)'
+                ? 'Criar Campeonato Privado (Link Único)'
                 : 'Criar Campeonato Público'}
             </button>
           </form>

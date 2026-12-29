@@ -405,6 +405,26 @@ export function buildPrivateInviteUrl(champId: string, code: string): string {
   return `${origin}/?convite=${encodeURIComponent(`${champId}.${cleanCode}`)}`;
 }
 
+export function buildPrivateInviteWhatsappUrl(
+  champId: string,
+  champName: string,
+  code: string
+): string {
+  const url = buildPrivateInviteUrl(champId, code);
+  const msg = [
+    `Convite oficial — ${champName}`,
+    '',
+    `Entre direto pelo link:`,
+    url,
+    '',
+    `Código do campeonato: ${code}`,
+    'Regra de coletes: mandante 2 coletes · visitante 1 colete',
+    '',
+    'Se já tiver cadastro, basta abrir o link, acessar seu time e confirmar sua vaga.',
+  ].join('\n');
+  return `https://wa.me/?text=${encodeURIComponent(msg)}`;
+}
+
 export function parsePrivateInviteToken(
   rawInput: string
 ): { champId: string | null; code: string } {
