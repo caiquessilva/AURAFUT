@@ -32,6 +32,9 @@ import {
   Users,
   Moon,
   Sun,
+  Menu,
+  ChevronRight,
+  Search,
 } from 'lucide-react';
 import {
   auth,
@@ -58,12 +61,19 @@ import { TeamSetupView } from './components/TeamSetupView';
 import { HomeView } from './components/HomeView';
 import { ChampionshipsView } from './components/ChampionshipsView';
 import { MatchesAgendaView } from './components/MatchesAgendaView';
+import {
+  ChampStatusFilter,
+  getActiveBreadcrumb,
+  GroupedNavPanel,
+  MobileNavDrawer,
+} from './components/GroupedNavShell';
 import { NotificationsView } from './components/NotificationsView';
 import { AdminConsoleView } from './components/AdminConsoleView';
 import { AuraTeamsView } from './components/AuraTeamsView';
 import { UpdatesLogView } from './components/UpdatesLogView';
 import { SponsorsView } from './components/SponsorsView';
 import { RachaoView } from './components/RachaoView';
+import { QuickSearchModal } from './components/QuickSearchModal';
 import { BrandLogo } from './components/BrandLogo';
 import { ThemeToggle } from './components/ThemeToggle';
 import { OfflineIndicator } from './components/OfflineIndicator';
@@ -84,7 +94,7 @@ import {
 import { GOOGLE_MAPS_API_KEY } from './lib/maps';
 import { enrollFictionalTeamsInChampionship } from './lib/sampleTeams';
 
-type NavTab = 'home' | 'championships' | 'rachao' | 'agenda' | 'teams' | 'notifications' | 'sponsors' | 'updates' | 'admin';
+type NavTab = 'home' | 'championships' | 'rachao' | 'agenda' | 'teams' | 'notifications' | 'sponsors' | 'updates' | 'admin' | 'team-setup';
 
 function ArenaAppContent() {
   const [authReady, setAuthReady] = useState(false);
@@ -105,11 +115,23 @@ function ArenaAppContent() {
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [tabHistory, setTabHistory] = useState<NavTab[]>([]);
   const [initialChampId, setInitialChampId] = useState<string | null>(null);
-  const [initialChampFilter, setInitialChampFilter] = useState<'open' | null>(null);
+  const [initialChampFilter, setInitialChampFilter] = useState<ChampStatusFilter | null>(null);
+  const [activeChampFilter, setActiveChampFilter] = useState<ChampStatusFilter>('open');
   const [initialOpenCreateChamp, setInitialOpenCreateChamp] = useState(false);
   const [initialInviteCode, setInitialInviteCode] = useState<string | null>(null);
-  const [teamSetupOpen, setTeamSetupOpen] = useState(false);
-  const [editingTeam, setEditingTeam] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [quickSearchOpen, setQuickSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickSearchOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   const [isAuraAuthorized, setIsAuraAuthorized] = useState(false);
   const [auraModeActive, setAuraModeActive] = useState(false);
   const [rootEmailVerified, setRootEmailVerified] = useState(false);
@@ -637,8 +659,6 @@ function ArenaAppContent() {
       setLeagueMatches([]);
       setChallenges([]);
       setNotifications([]);
-      setTeamSetupOpen(false);
-      setEditingTeam(false);
       setIsAuraAuthorized(false);
       setAuraModeActive(false);
       setRootEmailVerified(false);
@@ -657,8 +677,6 @@ function ArenaAppContent() {
     clearAdminUrl();
     setActiveTab('home');
     setTabHistory([]);
-    setTeamSetupOpen(false);
-    setEditingTeam(false);
   }
 
   async function handleCreateChallenge(input: {
@@ -957,8 +975,6 @@ function ArenaAppContent() {
           setPublicBrowseMode(false);
           setActiveTab('home');
           setTabHistory([]);
-          setTeamSetupOpen(false);
-          setEditingTeam(false);
           if (auth.currentUser) loadWorkspaceData(auth.currentUser);
         }}
       />
@@ -1017,53 +1033,6 @@ function ArenaAppContent() {
     );
   }
 
-  // Optional team creation or editing screen (opened explicitly by user action)
-  if (teamSetupOpen && (!myTeam || myTeam.ownerId !== effectiveUserPublic.uid) && firebaseUser) {
-    return (
-      <TeamSetupView
-        uid={firebaseUser.uid}
-        username={effectiveUserPublic.username}
-        cancelLabel="Voltar para Página Inicial"
-        onCancel={() => setTeamSetupOpen(false)}
-        onSaved={(savedTeam) => {
-          setTeamsMap((prev) => ({ ...prev, [savedTeam.id]: savedTeam }));
-          setUserPublic((prev) =>
-            prev
-              ? { ...prev, teamId: savedTeam.id, profileMode: 'team_manager' }
-              : prev
-          );
-          setTeamSetupOpen(false);
-          setEditingTeam(false);
-          setActiveTab('home');
-          setTabHistory([]);
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          showToast('Time cadastrado com sucesso!');
-          loadWorkspaceData(firebaseUser);
-        }}
-      />
-    );
-  }
-
-  if (editingTeam && myTeam && myTeam.ownerId === effectiveUserPublic.uid && firebaseUser) {
-    return (
-      <TeamSetupView
-        uid={firebaseUser.uid}
-        username={effectiveUserPublic.username}
-        existingTeam={myTeam}
-        cancelLabel="Voltar para Página Inicial"
-        onCancel={() => setEditingTeam(false)}
-        onSaved={(savedTeam) => {
-          setTeamsMap((prev) => ({ ...prev, [savedTeam.id]: savedTeam }));
-          setEditingTeam(false);
-          setActiveTab('home');
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          showToast('Dados do time atualizados!');
-          loadWorkspaceData(firebaseUser);
-        }}
-      />
-    );
-  }
-
   const isVerifiedRootOwner = Boolean(
     firebaseUser &&
       isRootOwnerEmail(firebaseUser.email) &&
@@ -1083,120 +1052,195 @@ function ArenaAppContent() {
   ).length;
   const unreadCount = notifications.filter((n) => !n.read).length;
 
+  const profileDisplayName =
+    myTeam?.name || effectiveUserPublic.username || firebaseUser?.displayName || 'Usuário';
+  const profileRoleLabel = canAccessAura
+    ? 'Administrador'
+    : myTeam
+    ? 'Gestor de Time'
+    : 'Jogador';
+  const breadcrumb = getActiveBreadcrumb(
+    activeTab,
+    activeChampFilter,
+    Boolean(myTeam && myTeam.ownerId === effectiveUserPublic.uid)
+  );
+
+  const openChampionshipsWithFilter = (status: ChampStatusFilter) => {
+    setInitialChampId(null);
+    setActiveChampFilter(status);
+    setInitialChampFilter(status);
+    setInitialOpenCreateChamp(false);
+    navigateTo('championships');
+  };
+
+  const handlePrimarySidebarAction = () => {
+    if (canCreateChampionships) {
+      setInitialChampId(null);
+      setActiveChampFilter('open');
+      setInitialChampFilter('open');
+      setInitialOpenCreateChamp(true);
+      navigateTo('championships');
+      return;
+    }
+    if (myTeam) {
+      openChampionshipsWithFilter('open');
+      return;
+    }
+    if (!firebaseUser) {
+      navigateTo('admin');
+      showToast('Conecte sua conta Google Admin para criar ou editar times na nuvem.');
+      return;
+    }
+    navigateTo('team-setup');
+  };
+
+  const handleCreateOrEditTeamFromNav = () => {
+    if (!firebaseUser) {
+      navigateTo('admin');
+      showToast('Conecte sua conta Google Admin para criar ou editar times na nuvem.');
+      return;
+    }
+    navigateTo('team-setup');
+  };
+
+  const navPanelProps = {
+    appName: appConfig.appName,
+    activeTab,
+    activeChampFilter,
+    unreadCount,
+    canAccessAura,
+    canCreateChampionships,
+    isGlobalAdminSession,
+    hasTeam: Boolean(myTeam),
+    myTeam,
+    displayName: profileDisplayName,
+    roleLabel: profileRoleLabel,
+    onNavigateHome: () => navigateTo('home'),
+    onNavigateTab: (tab: NavTab) => {
+      if (tab === 'championships') {
+        openChampionshipsWithFilter(activeChampFilter);
+        return;
+      }
+      navigateTo(tab);
+    },
+    onOpenChampionshipsFilter: openChampionshipsWithFilter,
+    onPrimaryAction: handlePrimarySidebarAction,
+    onCreateOrEditTeam: handleCreateOrEditTeamFromNav,
+    onSignOut: handleSignOut,
+  };
+
   return (
-    <div className="min-h-dvh bg-[#0B0E14] text-[#F8FAFC] app-main-pb">
-      {/* Cross-Platform Top Bar (safe-area aware for iOS notch, Android & PC) */}
-      <header className="aura-header-rim sticky top-0 z-30 pt-safe px-safe bg-[#0B0E14]/90 backdrop-blur-xl border-b border-[#232B3A]">
-        <div className="max-w-6xl mx-auto h-[58px] sm:h-[64px] px-3.5 sm:px-6 flex items-center justify-between gap-2 sm:gap-6">
-          <div className="flex items-center gap-2 min-w-0 shrink-0">
-            {activeTab !== 'home' && (
+    <div className="min-h-dvh bg-[var(--app-bg)] text-[var(--app-text)] flex">
+      {/* Desktop Sticky Flush Sidebar Rail (lg+) */}
+      <aside
+        aria-label="Navegação lateral agrupada"
+        className="hidden lg:flex lg:flex-col lg:w-[248px] lg:shrink-0 sticky top-0 h-dvh bg-[var(--app-bg-soft)] border-r border-[var(--app-border)]"
+      >
+        <GroupedNavPanel {...navPanelProps} />
+      </aside>
+
+      {/* Mobile & Tablet Slide-Over Grouped Drawer (< lg) */}
+      <MobileNavDrawer
+        {...navPanelProps}
+        open={mobileNavOpen}
+        onClose={() => setMobileNavOpen(false)}
+      />
+
+      {/* Right Column: Compact Top Header + Main Content */}
+      <div className="flex-1 min-w-0 flex flex-col app-main-pb">
+        {/* Cross-Platform Top Bar (safe-area aware for iOS notch, Android & PC) */}
+        <header className="aura-header-rim sticky top-0 z-30 pt-safe px-safe bg-[var(--app-header-bg)] backdrop-blur-xl border-b border-[var(--app-border)]">
+          <div className="w-full max-w-6xl mx-auto h-[56px] lg:h-[60px] px-3.5 sm:px-6 flex items-center justify-between gap-3">
+            {/* Left: Mobile menu button + brand | Desktop breadcrumb */}
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <button
                 type="button"
-                onClick={goBack}
-                aria-label="Voltar para página anterior"
-                className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-[#151B26] border border-[#232B3A] flex items-center justify-center text-[#F8FAFC] hover:border-[#F5B700]/60 transition-colors shrink-0 cursor-pointer"
+                onClick={() => setMobileNavOpen(true)}
+                aria-label="Abrir menu"
+                className="lg:hidden h-9 w-9 rounded-lg flex items-center justify-center text-[var(--app-text)] hover:bg-[var(--app-surface-hover)] transition-colors shrink-0 cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4 text-[#F5B700]" />
+                <Menu className="w-[19px] h-[19px]" strokeWidth={1.9} />
               </button>
-            )}
-            <a
-              href="#home"
-              onClick={(e) => {
-                e.preventDefault();
-                navigateTo('home');
-              }}
-              aria-label={appConfig.appName}
-              className="aura-wordmark whitespace-nowrap shrink-0"
-            >
-              <span className="aura-wordmark-text text-[18px] min-[400px]:text-[22px] sm:text-[28px]">
-                {appConfig.appName}
-              </span>
-              <span className="aura-wordmark-track" aria-hidden="true">
-                <span className="aura-wordmark-beam" />
-              </span>
-            </a>
-          </div>
 
-          {/* Clean Tablet & PC Navigation Links */}
-          <nav
-            aria-label="Navegação desktop"
-            className="hidden md:flex items-center gap-5 lg:gap-7 text-sm font-medium"
-          >
-            {(
-              [
-                { id: 'home', label: 'Início' },
-                { id: 'championships', label: 'Torneios' },
-                { id: 'rachao', label: 'Rachão' },
-                isAuraTabActive
-                  ? ({ id: 'teams', label: 'Times' } as const)
-                  : ({ id: 'agenda', label: 'Agenda' } as const),
-                {
-                  id: 'notifications',
-                  label: unreadCount > 0 ? `Avisos (${unreadCount})` : 'Avisos',
-                },
-                { id: 'sponsors', label: 'Patrocinar' },
-                { id: 'updates', label: 'Log' },
-                ...(isGlobalAdminSession ? [{ id: 'admin' as const, label: 'Admin' }] : []),
-              ] as const
-            ).map(({ id, label }) => {
-              const active = activeTab === id;
-              return (
+              {activeTab !== 'home' && (
                 <button
-                  key={id}
                   type="button"
-                  onClick={() => navigateTo(id)}
-                  className={`relative py-2 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    active ? 'text-[#F5B700]' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-                  }`}
+                  onClick={goBack}
+                  aria-label="Voltar para página anterior"
+                  className="h-9 w-9 rounded-lg flex items-center justify-center text-[var(--app-muted)] hover:text-[var(--app-text)] hover:bg-[var(--app-surface-hover)] transition-colors shrink-0 cursor-pointer"
                 >
-                  {label}
-                  {active && (
-                    <span className="absolute left-0 right-0 bottom-0 h-[2px] rounded-full bg-[#F5B700]" />
-                  )}
+                  <ArrowLeft className="w-[17px] h-[17px]" strokeWidth={2} />
                 </button>
-              );
-            })}
-          </nav>
+              )}
 
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {isGlobalAdminSession && (
+              {/* Brand wordmark shown on mobile/tablet where sidebar is hidden */}
+              <a
+                href="#home"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo('home');
+                }}
+                aria-label={appConfig.appName}
+                className="aura-wordmark lg:hidden whitespace-nowrap shrink-0 ml-0.5"
+              >
+                <span className="aura-wordmark-text text-[18px] min-[400px]:text-[21px]">
+                  {appConfig.appName}
+                </span>
+                <span className="aura-wordmark-track" aria-hidden="true">
+                  <span className="aura-wordmark-beam" />
+                </span>
+              </a>
+
+              {/* Desktop clean breadcrumb trail */}
+              <div className="hidden lg:flex items-center gap-1.5 text-sm min-w-0 ml-1">
+                <span className="text-[var(--app-muted)] font-medium whitespace-nowrap">
+                  {breadcrumb.group}
+                </span>
+                <ChevronRight className="w-3.5 h-3.5 text-[var(--app-muted)] shrink-0" />
+                <span className="text-[var(--app-text)] font-bold truncate whitespace-nowrap">
+                  {breadcrumb.page}
+                </span>
+              </div>
+            </div>
+
+            {/* Right: Quick search, theme toggle & concise sign-out action */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => navigateTo('admin')}
-                aria-label="Painel Admin"
-                title="Admin"
-                className={`md:hidden h-9 w-9 rounded-xl border flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
-                  activeTab === 'admin'
-                    ? 'bg-[#F5B700] border-[#F5B700] text-[#0B0E14]'
-                    : 'bg-[#151B26] border-[#232B3A] text-[#F5B700] hover:border-[#F5B700]/60'
-                }`}
+                onClick={() => setQuickSearchOpen(true)}
+                aria-label="Buscar campeonato, time ou jogo"
+                title="Buscar (Ctrl+K)"
+                className="h-9 w-9 sm:w-auto sm:h-[38px] sm:px-3 rounded-xl bg-[var(--app-surface)] border border-[var(--app-border)] hover:border-[#F5B700]/45 text-[var(--app-muted)] hover:text-[var(--app-text)] flex items-center justify-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <Sliders className="w-4 h-4 shrink-0" />
+                <Search className="w-4 h-4 shrink-0" />
+                <span className="hidden md:inline text-xs font-medium">Buscar...</span>
+                <kbd className="hidden lg:inline-flex items-center rounded border border-[var(--app-border)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--app-muted)] leading-none">
+                  Ctrl K
+                </kbd>
               </button>
-            )}
-            <ThemeToggle theme={theme} onChange={setTheme} compact />
-            <button
-              type="button"
-              onClick={handleSignOut}
-              aria-label="Sair da conta"
-              title="Sair"
-              className="h-9 sm:h-[38px] min-w-[36px] px-2 sm:px-3 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#F8FAFC] flex items-center justify-center gap-1.5 hover:border-[#F5B700]/45 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <LogOut className="w-4 h-4 text-[#94A3B8] shrink-0" />
-              <span className="hidden lg:inline">Sair</span>
-            </button>
+              <ThemeToggle theme={theme} onChange={setTheme} compact />
+              <button
+                type="button"
+                onClick={handleSignOut}
+                aria-label="Sair da conta"
+                title="Sair"
+                className="hidden sm:flex h-[38px] px-3 rounded-xl bg-[var(--app-surface)] border border-[var(--app-border)] text-xs font-semibold text-[var(--app-text)] items-center justify-center gap-1.5 hover:border-[#F5B700]/45 whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5 text-[var(--app-muted)] shrink-0" />
+                <span>Sair</span>
+              </button>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {appConfig.announcementBanner && (
-        <div className="bg-[#151B26] border-b border-[#F5B700]/30 px-4 py-2 text-center text-xs sm:text-sm font-medium text-[#F8FAFC]">
-          {appConfig.announcementBanner}
-        </div>
-      )}
+        {appConfig.announcementBanner && (
+          <div className="bg-[var(--app-surface)] border-b border-[#F5B700]/30 px-4 py-2 text-center text-xs sm:text-sm font-medium text-[var(--app-text)]">
+            {appConfig.announcementBanner}
+          </div>
+        )}
 
-      {/* Main Content Container */}
-      <main className="max-w-6xl mx-auto px-page-safe pt-3 sm:pt-5">
+        {/* Main Content Container */}
+        <main className="flex-1 w-full max-w-6xl mx-auto px-page-safe pt-3 sm:pt-5">
         <div key={activeTab} className="aura-page-enter">
         {needsRootEmailVerification && firebaseUser && (
           <div className="mb-5 rounded-2xl bg-[#151B26] border border-[#F5B700]/55 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1301,8 +1345,10 @@ function ArenaAppContent() {
             uid={effectiveUserPublic.uid}
             userPublic={effectiveUserPublic}
             team={myTeam}
+            teamsMap={teamsMap}
             championships={championships}
             myMatches={myMatches}
+            leagueMatches={leagueMatches}
             registeredTeamsCount={registeredTeamsCount}
             unreadCount={unreadCount}
             isAuraAuthorized={canAccessAura}
@@ -1316,9 +1362,9 @@ function ArenaAppContent() {
                 showToast('Conecte sua conta Google Admin para criar ou editar times na nuvem.');
                 return;
               }
-              setTeamSetupOpen(true);
+              navigateTo('team-setup');
             }}
-            onEditTeam={() => setEditingTeam(true)}
+            onEditTeam={() => handleCreateOrEditTeamFromNav()}
             onOpenTeamsDirectory={() => navigateTo('teams')}
             onOpenChampionships={() => {
               setInitialChampId(null);
@@ -1329,6 +1375,11 @@ function ArenaAppContent() {
             onOpenOpenChampionships={() => {
               setInitialChampId(null);
               setInitialChampFilter('open');
+              setInitialOpenCreateChamp(false);
+              navigateTo('championships');
+            }}
+            onOpenChampionship={(champId) => {
+              setInitialChampId(champId);
               setInitialOpenCreateChamp(false);
               navigateTo('championships');
             }}
@@ -1346,6 +1397,7 @@ function ArenaAppContent() {
             onOpenNotifications={() => navigateTo('notifications')}
             onOpenSponsors={() => navigateTo('sponsors')}
             onOpenRachao={() => navigateTo('rachao')}
+            onToast={showToast}
           />
         )}
 
@@ -1386,7 +1438,7 @@ function ArenaAppContent() {
                 showToast('Conecte sua conta Google Admin para gerenciar clubes e torneios.');
                 return;
               }
-              setTeamSetupOpen(true);
+              navigateTo('team-setup');
             }}
             onBack={goBack}
             onGoHome={() => navigateTo('home')}
@@ -1416,7 +1468,7 @@ function ArenaAppContent() {
                 showToast('Conecte sua conta Google Admin para cadastrar equipes.');
                 return;
               }
-              setTeamSetupOpen(true);
+              navigateTo('team-setup');
             }}
             onToast={showToast}
           />
@@ -1457,7 +1509,18 @@ function ArenaAppContent() {
           />
         )}
 
-        {activeTab === 'updates' && <UpdatesLogView onBack={goBack} />}
+        {activeTab === 'updates' && (
+          <UpdatesLogView
+            onBack={goBack}
+            isAdmin={canAccessAura}
+            getAuthToken={async () => {
+              if (adminToken) return adminToken;
+              if (firebaseUser) return firebaseUser.getIdToken();
+              return null;
+            }}
+            onToast={showToast}
+          />
+        )}
 
         {activeTab === 'admin' && isGlobalAdminSession && (
           <AdminConsoleView
@@ -1482,35 +1545,106 @@ function ArenaAppContent() {
             onToast={showToast}
           />
         )}
+        {activeTab === 'team-setup' && firebaseUser && (
+          <TeamSetupView
+            embedded
+            uid={firebaseUser.uid}
+            username={effectiveUserPublic.username}
+            existingTeam={
+              myTeam && myTeam.ownerId === effectiveUserPublic.uid ? myTeam : undefined
+            }
+            cancelLabel="Voltar"
+            onCancel={goBack}
+            onSaved={(savedTeam) => {
+              const wasEditing = Boolean(myTeam && myTeam.ownerId === effectiveUserPublic.uid);
+              setTeamsMap((prev) => ({ ...prev, [savedTeam.id]: savedTeam }));
+              if (!wasEditing) {
+                setUserPublic((prev) =>
+                  prev
+                    ? { ...prev, teamId: savedTeam.id, profileMode: 'team_manager' }
+                    : prev
+                );
+              }
+              setActiveTab('home');
+              setTabHistory([]);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              showToast(
+                wasEditing ? 'Dados do time atualizados!' : 'Time cadastrado com sucesso!'
+              );
+              loadWorkspaceData(firebaseUser);
+            }}
+          />
+        )}
         </div>
-      </main>
+        </main>
+      </div>
 
-      {/* Mobile Fixed Bottom Tab Bar (Thumb Zone, strictly 5 uncrowded tabs, safe-area aware) */}
+      {/* Mobile & Tablet Fixed Bottom Tab Bar (Thumb Zone, 5 clean tabs incl. Grupos drawer trigger) */}
       <nav
         aria-label="Navegação principal"
-        className="aura-header-rim md:hidden fixed bottom-0 left-0 right-0 z-40 app-bottom-nav bg-[#0B0E14]/95 backdrop-blur-xl border-t border-[#232B3A] grid grid-cols-5 items-stretch"
+        className="aura-header-rim lg:hidden fixed bottom-0 left-0 right-0 z-40 app-bottom-nav bg-[var(--app-nav-bg)] backdrop-blur-xl border-t border-[var(--app-border)] grid grid-cols-5 items-stretch"
       >
         {(
           [
-            { id: 'home', label: 'Início', Icon: Home, badge: 0 },
-            { id: 'championships', label: 'Torneios', Icon: Trophy, badge: 0 },
-            { id: 'rachao', label: 'Rachão', Icon: Shuffle, badge: 0 },
+            {
+              id: 'home',
+              label: 'Início',
+              Icon: Home,
+              badge: 0,
+              active: activeTab === 'home',
+              onPress: () => navigateTo('home'),
+            },
+            {
+              id: 'championships',
+              label: 'Torneios',
+              Icon: Trophy,
+              badge: 0,
+              active: activeTab === 'championships',
+              onPress: () => openChampionshipsWithFilter(activeChampFilter),
+            },
             isAuraTabActive
-              ? ({ id: 'teams', label: 'Times', Icon: Users, badge: 0 } as const)
-              : ({ id: 'agenda', label: 'Agenda', Icon: Calendar, badge: 0 } as const),
-            { id: 'notifications', label: 'Avisos', Icon: Bell, badge: unreadCount },
+              ? {
+                  id: 'teams',
+                  label: 'Times',
+                  Icon: Users,
+                  badge: 0,
+                  active: activeTab === 'teams',
+                  onPress: () => navigateTo('teams'),
+                }
+              : {
+                  id: 'agenda',
+                  label: 'Jogos',
+                  Icon: Calendar,
+                  badge: 0,
+                  active: activeTab === 'agenda',
+                  onPress: () => navigateTo('agenda'),
+                },
+            {
+              id: 'notifications',
+              label: 'Avisos',
+              Icon: Bell,
+              badge: unreadCount,
+              active: activeTab === 'notifications',
+              onPress: () => navigateTo('notifications'),
+            },
+            {
+              id: 'menu',
+              label: 'Menu',
+              Icon: Menu,
+              badge: 0,
+              active: mobileNavOpen,
+              onPress: () => setMobileNavOpen(true),
+            },
           ] as const
-        ).map(({ id, label, Icon, badge }) => {
-          const active = activeTab === id;
-          return (
-            <button
-              key={id}
-              type="button"
-              onClick={() => navigateTo(id)}
-              className={`relative min-h-[52px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer px-0.5 ${
-                active ? 'text-[#F5B700]' : 'text-[#94A3B8]'
-              }`}
-            >
+        ).map(({ id, label, Icon, badge, active, onPress }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={onPress}
+            className={`relative min-h-[52px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer px-0.5 ${
+              active ? 'text-[#F5B700]' : 'text-[var(--app-muted)]'
+            }`}
+          >
               {active && (
                 <span
                   aria-hidden="true"
@@ -1532,16 +1666,35 @@ function ArenaAppContent() {
                 {label}
               </span>
             </button>
-          );
-        })}
+        ))}
       </nav>
 
       {/* Non-Blocking Toast (safe-area aware) */}
       {toastMsg && (
-        <div className="aura-card fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-[#151B26]/95 backdrop-blur-md border border-[#F5B700]/45 text-xs sm:text-sm font-medium text-[#F8FAFC] max-w-[92vw] sm:max-w-lg text-center">
+        <div className="aura-card fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-[var(--app-surface)]/95 backdrop-blur-md border border-[#F5B700]/45 text-xs sm:text-sm font-medium text-[var(--app-text)] max-w-[92vw] sm:max-w-lg text-center">
           {toastMsg}
         </div>
       )}
+
+      <QuickSearchModal
+        open={quickSearchOpen}
+        onClose={() => setQuickSearchOpen(false)}
+        championships={championships}
+        teamsMap={teamsMap}
+        matches={leagueMatches.length > 0 ? leagueMatches : myMatches}
+        canAccessTeamsDirectory={canAccessAura}
+        onSelectChampionship={(champId) => {
+          setInitialChampId(champId);
+          setInitialOpenCreateChamp(false);
+          navigateTo('championships');
+        }}
+        onSelectMatch={(champId) => {
+          setInitialChampId(champId);
+          setInitialOpenCreateChamp(false);
+          navigateTo('championships');
+        }}
+        onSelectTeam={() => navigateTo('teams')}
+      />
     </div>
   );
 }

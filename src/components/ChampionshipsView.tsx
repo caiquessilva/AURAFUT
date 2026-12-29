@@ -114,6 +114,7 @@ import {
 } from '../types';
 import { CrestAvatar } from './CrestAvatar';
 import { MatchCardGeneratorModal } from './MatchCardGeneratorModal';
+import { BracketSkeleton, InviteRowSkeleton, MatchListSkeleton } from './Skeletons';
 
 interface ChampionshipsViewProps {
   uid: string;
@@ -127,7 +128,7 @@ interface ChampionshipsViewProps {
   canCreateChampionships?: boolean;
   initialSelectedChampId?: string | null;
   onClearInitialChampId?: () => void;
-  initialFilter?: 'all' | 'open' | null;
+  initialFilter?: 'all' | 'open' | 'ongoing' | 'finished' | null;
   onClearInitialFilter?: () => void;
   initialOpenCreate?: boolean;
   onClearInitialOpenCreate?: () => void;
@@ -182,7 +183,7 @@ export function ChampionshipsView({
   );
 
   const [filter, setFilter] = useState<'open' | 'ongoing' | 'finished'>(
-    initialFilter === 'open' ? 'open' : 'open'
+    initialFilter === 'ongoing' || initialFilter === 'finished' ? initialFilter : 'open'
   );
   const [champSearch, setChampSearch] = useState('');
   const [listViewMode, setListViewMode] = useState<'cards' | 'table'>(() => {
@@ -353,11 +354,15 @@ export function ChampionshipsView({
   }, [initialSelectedChampId, onClearInitialChampId]);
 
   useEffect(() => {
-    if (initialFilter === 'open') {
-      setFilter('open');
+    if (
+      initialFilter === 'open' ||
+      initialFilter === 'ongoing' ||
+      initialFilter === 'finished'
+    ) {
+      setFilter(initialFilter);
       if (!initialSelectedChampId) setSelectedChampId(null);
       onClearInitialFilter?.();
-    } else if (initialFilter) {
+    } else if (initialFilter === 'all') {
       setFilter('open');
       if (!initialSelectedChampId) setSelectedChampId(null);
       onClearInitialFilter?.();
@@ -2622,6 +2627,36 @@ export function ChampionshipsView({
       : rankedStandings;
     const totalLeagueGamesEach = Math.max(1, selectedChamp.teamIds.length - 1);
     const leagueLeaderPoints = standings[0]?.points ?? 0;
+    const teamFormMap: Record<string, Array<'V' | 'E' | 'D'>> = {};
+    if (selectedChamp.format === 'league') {
+      const finishedSorted = matches
+        .filter((m) => m.status === 'finished')
+        .sort((a, b) => a.round - b.round);
+      for (const m of finishedSorted) {
+        const outcome = getMatchOutcome(m);
+        if (!teamFormMap[m.homeTeamId]) teamFormMap[m.homeTeamId] = [];
+        if (!teamFormMap[m.awayTeamId]) teamFormMap[m.awayTeamId] = [];
+        if (outcome.isDraw) {
+          teamFormMap[m.homeTeamId].push('E');
+          teamFormMap[m.awayTeamId].push('E');
+        } else if (outcome.homeWon) {
+          teamFormMap[m.homeTeamId].push('V');
+          teamFormMap[m.awayTeamId].push('D');
+        } else if (outcome.awayWon) {
+          teamFormMap[m.homeTeamId].push('D');
+          teamFormMap[m.awayTeamId].push('V');
+        }
+      }
+      for (const tid of Object.keys(teamFormMap)) {
+        teamFormMap[tid] = teamFormMap[tid].slice(-5);
+      }
+    }
+    const podiumRows =
+      selectedChamp.format === 'league' &&
+      selectedChamp.status === 'finished' &&
+      standings.length >= 2
+        ? standings.slice(0, 3)
+        : [];
     const eliminatedTeamIds = new Set<string>();
     if (selectedChamp.format === 'knockout') {
       for (const m of matches) {
@@ -3042,7 +3077,7 @@ export function ChampionshipsView({
               </p>
 
               {loadingInviteLink ? (
-                <p className="text-xs text-[#94A3B8]">Carregando código de convite...</p>
+                <InviteRowSkeleton count={1} />
               ) : activeInviteLinkCode && !isCodeExpired ? (
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                   <div className="flex-1 min-h-[52px] px-4 rounded-xl bg-[#0B0E14] border border-[#F5B700]/40 flex items-center justify-between gap-3">
@@ -3314,7 +3349,7 @@ export function ChampionshipsView({
                 </div>
 
                 {loadingChampInvites ? (
-                  <p className="text-xs text-[#94A3B8]">Carregando convites gerados...</p>
+                  <InviteRowSkeleton count={2} />
                 ) : (
                   champInvitesList.length > 0 && (
                     <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
@@ -3553,33 +3588,88 @@ export function ChampionshipsView({
         {/* Formato LIGA -> Tabela de Classificação (Pontos Corridos) | Formato MATA-MATA -> Chaveamento Eliminatório */}
         {selectedChamp.format === 'league' ? (
           <>
-            <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 space-y-4 overflow-x-auto">
+            {podiumRows.length >= 2 && (
+              <section className="rounded-2xl bg-[var(--app-surface)] border border-[#F5B700]/40 p-4 sm:p-5 space-y-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#F5B700]">
+                      Pódio Final
+                    </p>
+                    <h2 className="font-display text-xl font-bold text-[var(--app-text)]">
+                      Campeonato encerrado
+                    </h2>
+                  </div>
+                  <Trophy className="w-6 h-6 text-[#F5B700] shrink-0" />
+                </div>
+                <div className="grid grid-cols-3 gap-2 sm:gap-3 items-end pt-2">
+                  {[
+                    { row: podiumRows[1], place: 2, height: 'min-h-[118px]', accent: 'text-[#CBD5E1]', ring: 'border-[#94A3B8]/50', bar: 'bg-[#94A3B8]/25' },
+                    { row: podiumRows[0], place: 1, height: 'min-h-[142px]', accent: 'text-[#F5B700]', ring: 'border-[#F5B700]', bar: 'bg-[#F5B700]/20' },
+                    { row: podiumRows[2], place: 3, height: 'min-h-[104px]', accent: 'text-[#D97706]', ring: 'border-[#D97706]/55', bar: 'bg-[#D97706]/20' },
+                  ]
+                    .filter((slot) => Boolean(slot.row))
+                    .map(({ row, place, height, accent, ring, bar }) => {
+                      const club = teamsMap[row.teamId];
+                      return (
+                        <div
+                          key={row.teamId}
+                          className={`rounded-xl border ${ring} ${bar} ${height} px-2 py-3 flex flex-col items-center justify-end text-center gap-1.5`}
+                        >
+                          <span className={`font-mono text-xs font-extrabold ${accent}`}>
+                            {place}º Lugar
+                          </span>
+                          {club && (
+                            <CrestAvatar
+                              crestType={club.crestType}
+                              crestImageUrl={club.crestImageUrl}
+                              crestBuilder={club.crestBuilder}
+                              teamName={club.name}
+                              size={place === 1 ? 'md' : 'sm'}
+                            />
+                          )}
+                          <p className="text-xs font-bold text-[var(--app-text)] line-clamp-2 leading-tight">
+                            {row.teamName}
+                          </p>
+                          <p className="font-mono text-[10.5px] font-semibold text-[var(--app-muted)] tabular-nums">
+                            {row.points} pts · SG {row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}
+                          </p>
+                        </div>
+                      );
+                    })}
+                </div>
+              </section>
+            )}
+
+            <section className="rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] p-4 sm:p-5 space-y-4 overflow-x-auto">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <h2 className="font-display text-xl font-bold text-[#F8FAFC]">Classificação (Pontos Corridos)</h2>
-                <p className="text-[11px] text-[#94A3B8]">
+                <h2 className="font-display text-xl font-bold text-[var(--app-text)]">Classificação (Pontos Corridos)</h2>
+                <p className="text-[11px] text-[var(--app-muted)]">
                   {isTeamFilterActive
                     ? `Exibindo ${filteredRankedStandings.length} de ${rankedStandings.length} clubes (posição real mantida)`
+                    : rankedStandings.length >= 6
+                    ? 'Faixa dourada: liderança · Faixa verde: G4 · Arraste para ver últimos 5 jogos.'
                     : 'Clubes sem alcance matemático ao líder são marcados como eliminados do título.'}
                 </p>
               </div>
-              <table className="w-full text-left border-collapse min-w-[560px]">
+              <table className="w-full text-left border-collapse min-w-[640px]">
                 <thead>
-                  <tr className="border-b border-[#232B3A] text-[11px] text-[#94A3B8]">
-                    <th className="py-2 pr-2">#</th>
-                    <th className="py-2 pr-4">Clube</th>
+                  <tr className="border-b border-[var(--app-border)] text-[11px] text-[var(--app-muted)]">
+                    <th className="py-2 pl-2 pr-2">#</th>
+                    <th className="py-2 pr-4 sticky left-0 z-10 bg-[var(--app-surface)]">Clube</th>
                     <th className="py-2 px-2 text-right font-mono">PTS</th>
                     <th className="py-2 px-2 text-right font-mono">J</th>
                     <th className="py-2 px-2 text-right font-mono">V</th>
                     <th className="py-2 px-2 text-right font-mono">E</th>
                     <th className="py-2 px-2 text-right font-mono">D</th>
                     <th className="py-2 px-2 text-right font-mono">SG</th>
+                    <th className="py-2 px-2 text-center">Últ. 5</th>
                     <th className="py-2 pl-3 text-right">Situação</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredRankedStandings.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-6 text-center text-xs text-[#94A3B8]">
+                      <td colSpan={10} className="py-6 text-center text-xs text-[var(--app-muted)]">
                         Nenhum clube encontrado para o filtro atual.
                       </td>
                     </tr>
@@ -3597,18 +3687,34 @@ export function ChampionshipsView({
                     const isChampion = selectedChamp.status === 'finished' && idx === 0;
                     const isLeader =
                       selectedChamp.status !== 'finished' && idx === 0 && row.played > 0;
+                    const isTopFour =
+                      rankedStandings.length >= 6 && idx > 0 && idx < 4 && row.played > 0;
+                    const formDots = teamFormMap[row.teamId] || [];
+                    const zoneBorder = isChampion || isLeader
+                      ? 'border-l-[3px] border-l-[#F5B700]'
+                      : isTopFour
+                      ? 'border-l-[3px] border-l-[#10B981]'
+                      : 'border-l-[3px] border-l-transparent';
 
                     return (
                       <tr
                         key={row.teamId}
-                        className={`border-b border-[#232B3A]/60 last:border-b-0 ${
-                          isMine ? 'bg-[#10B981]/10' : isMathematicallyOut ? 'opacity-70' : ''
-                        }`}
+                        className={`border-b border-[var(--app-border)]/60 last:border-b-0 ${
+                          isMine
+                            ? 'bg-[#10B981]/10'
+                            : isMathematicallyOut
+                            ? 'opacity-75'
+                            : 'hover:bg-[var(--app-surface-hover)]/45'
+                        } transition-colors`}
                       >
-                        <td className="py-3 pr-2 font-mono text-xs tabular-nums text-[#94A3B8]">
+                        <td className={`py-3 pl-2 pr-2 font-mono text-xs tabular-nums text-[var(--app-muted)] ${zoneBorder}`}>
                           {idx + 1}
                         </td>
-                        <td className="py-3 pr-4">
+                        <td
+                          className={`py-3 pr-4 sticky left-0 z-10 ${
+                            isMine ? 'bg-[#10B981]/10 backdrop-blur-sm' : 'bg-[var(--app-surface)]'
+                          }`}
+                        >
                           <div className="flex items-center gap-2.5">
                             {t && (
                               <CrestAvatar
@@ -3619,7 +3725,7 @@ export function ChampionshipsView({
                                 size="sm"
                               />
                             )}
-                            <span className="text-sm font-semibold text-[#F8FAFC] truncate max-w-[160px]">
+                            <span className="text-sm font-semibold text-[var(--app-text)] truncate max-w-[148px] sm:max-w-[180px]">
                               {row.teamName}
                             </span>
                           </div>
@@ -3627,20 +3733,43 @@ export function ChampionshipsView({
                         <td className="py-3 px-2 text-right font-mono text-sm font-bold tabular-nums text-[#F5B700]">
                           {row.points}
                         </td>
-                        <td className="py-3 px-2 text-right font-mono text-xs tabular-nums text-[#F8FAFC]">
+                        <td className="py-3 px-2 text-right font-mono text-xs tabular-nums text-[var(--app-text)]">
                           {row.played}
                         </td>
                         <td className="py-3 px-2 text-right font-mono text-xs tabular-nums text-[#10B981]">
                           {row.wins}
                         </td>
-                        <td className="py-3 px-2 text-right font-mono text-xs tabular-nums text-[#94A3B8]">
+                        <td className="py-3 px-2 text-right font-mono text-xs tabular-nums text-[var(--app-muted)]">
                           {row.draws}
                         </td>
                         <td className="py-3 px-2 text-right font-mono text-xs tabular-nums text-[#EF4444]">
                           {row.losses}
                         </td>
-                        <td className="py-3 px-2 text-right font-mono text-xs tabular-nums text-[#F8FAFC]">
+                        <td className="py-3 px-2 text-right font-mono text-xs tabular-nums text-[var(--app-text)]">
                           {row.goalDiff > 0 ? `+${row.goalDiff}` : row.goalDiff}
+                        </td>
+                        <td className="py-3 px-2">
+                          <div className="flex items-center justify-center gap-1">
+                            {formDots.length === 0 ? (
+                              <span className="text-[11px] text-[var(--app-muted)]">—</span>
+                            ) : (
+                              formDots.map((r, fIdx) => (
+                                <span
+                                  key={fIdx}
+                                  title={r === 'V' ? 'Vitória' : r === 'E' ? 'Empate' : 'Derrota'}
+                                  className={`w-[18px] h-[18px] rounded text-[9.5px] font-extrabold flex items-center justify-center ${
+                                    r === 'V'
+                                      ? 'bg-[#10B981]/20 text-[#10B981]'
+                                      : r === 'E'
+                                      ? 'bg-[var(--app-surface-hover)] text-[var(--app-muted)]'
+                                      : 'bg-[#EF4444]/20 text-[#EF4444]'
+                                  }`}
+                                >
+                                  {r}
+                                </span>
+                              ))
+                            )}
+                          </div>
                         </td>
                         <td className="py-3 pl-3 text-right">
                           {isChampion ? (
@@ -3656,7 +3785,7 @@ export function ChampionshipsView({
                               Líder
                             </span>
                           ) : (
-                            <span className="inline-block rounded-md px-2 py-0.5 text-[10px] font-medium bg-[#0B0E14] border border-[#232B3A] text-[#94A3B8]">
+                            <span className="inline-block rounded-md px-2 py-0.5 text-[10px] font-medium bg-[var(--app-bg)] border border-[var(--app-border)] text-[var(--app-muted)]">
                               Na disputa
                             </span>
                           )}
@@ -3692,7 +3821,7 @@ export function ChampionshipsView({
               </div>
 
               {loadingMatches ? (
-                <p className="text-sm text-[#94A3B8] py-4">Carregando partidas...</p>
+                <MatchListSkeleton count={4} />
               ) : matches.length === 0 ? (
                 <p className="text-sm text-[#94A3B8] py-2">
                   {hasEditAccess
@@ -3984,7 +4113,7 @@ export function ChampionshipsView({
             </div>
 
             {loadingMatches ? (
-              <p className="text-sm text-[#94A3B8] py-4">Carregando chaveamento...</p>
+              <BracketSkeleton />
             ) : matches.length === 0 ? (
               <div className="space-y-3">
                 <p className="text-sm text-[#94A3B8]">

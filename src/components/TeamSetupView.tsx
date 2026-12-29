@@ -31,6 +31,7 @@ interface TeamSetupViewProps {
   onSaved: (team: Team) => void | Promise<void>;
   onCancel?: () => void;
   cancelLabel?: string;
+  embedded?: boolean;
 }
 
 const COLOR_PRESETS = [
@@ -127,6 +128,7 @@ export function TeamSetupView({
   onSaved,
   onCancel,
   cancelLabel,
+  embedded = false,
 }: TeamSetupViewProps) {
   const isEditing = Boolean(existingTeam);
 
@@ -364,8 +366,14 @@ export function TeamSetupView({
   }
 
   return (
-    <div className="min-h-dvh bg-[#0B0E14] text-[#F8FAFC] pb-[calc(7rem+env(safe-area-inset-bottom,0px))]">
-      {onCancel && (
+    <div
+      className={
+        embedded
+          ? 'text-[var(--app-text)] pb-6'
+          : 'min-h-dvh bg-[#0B0E14] text-[#F8FAFC] pb-[calc(7rem+env(safe-area-inset-bottom,0px))]'
+      }
+    >
+      {onCancel && !embedded && (
         <header className="sticky top-0 z-30 pt-safe px-safe bg-[#0B0E14]/90 backdrop-blur-md border-b border-[#232B3A]">
           <div className="max-w-4xl mx-auto h-[58px] sm:h-[64px] px-3.5 sm:px-6 flex items-center justify-between gap-3">
             <button
@@ -385,7 +393,7 @@ export function TeamSetupView({
         </header>
       )}
 
-      <div className="max-w-4xl mx-auto px-page-safe pt-3 sm:pt-5">
+      <div className={embedded ? 'max-w-4xl mx-auto' : 'max-w-4xl mx-auto px-page-safe pt-3 sm:pt-5'}>
         <div className="flex items-center justify-between gap-4 mb-4">
           <div>
             <p className="text-xs font-semibold text-[#F5B700]">

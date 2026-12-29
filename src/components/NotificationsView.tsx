@@ -972,7 +972,7 @@ export function NotificationsView({
         <button
           type="button"
           onClick={() => setShowPrefs((prev) => !prev)}
-          className="w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-white/[0.02] transition-colors"
+          className="w-full min-h-[48px] px-4 py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[var(--app-surface-hover)]/60 transition-colors"
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <Mail className="w-4 h-4 text-[#F5B700] shrink-0" />
@@ -1225,7 +1225,7 @@ export function NotificationsView({
                 <button
                   type="button"
                   onClick={() => handleToggleNotif(n)}
-                  className="w-full px-4 py-3.5 text-left flex items-start justify-between gap-3 hover:bg-white/[0.02] transition-colors"
+                  className="w-full px-4 py-3.5 text-left flex items-start justify-between gap-3 hover:bg-[var(--app-surface-hover)]/60 transition-colors"
                 >
                   {selectionMode && (
                     <span className="mt-0.5 shrink-0 text-[#F5B700]">

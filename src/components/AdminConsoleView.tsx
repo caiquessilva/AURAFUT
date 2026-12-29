@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AuditLogsSkeleton, InviteRowSkeleton } from './Skeletons';
 import { signInWithEmailAndPassword, signInWithPopup } from 'firebase/auth';
 import {
   collection,
@@ -2214,7 +2215,7 @@ export function AdminConsoleView({
           </div>
 
           {loadingLogs ? (
-            <p className="text-sm text-[#94A3B8] py-4">Carregando logs de auditoria...</p>
+            <AuditLogsSkeleton count={3} />
           ) : auditLogs.length === 0 ? (
             <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-6 text-center">
               <p className="text-xs sm:text-sm text-[#94A3B8]">
@@ -3253,7 +3254,7 @@ export function AdminConsoleView({
                 Convites Gerados ({champInvites.length})
               </h4>
               {loadingInvites ? (
-                <p className="text-xs text-[#94A3B8]">Carregando convites...</p>
+                <InviteRowSkeleton count={2} />
               ) : champInvites.length === 0 ? (
                 <p className="text-xs text-[#94A3B8]">
                   Nenhum convite gerado ainda. Selecione um clube abaixo para emitir um código único.

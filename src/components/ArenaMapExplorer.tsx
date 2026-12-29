@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MapCanvasSkeleton } from './Skeletons';
 import {
   AdvancedMarker,
   APILoadingStatus,
@@ -903,10 +904,7 @@ export function ArenaMapExplorer({
             </p>
           </div>
         ) : !isLoaded ? (
-          <div className="w-full h-[380px] sm:h-[440px] flex flex-col items-center justify-center p-6 text-center space-y-2">
-            <Loader2 className="w-7 h-7 text-[#10B981] animate-spin" />
-            <p className="text-xs text-[#94A3B8]">Carregando mapa de arenas e partidas...</p>
-          </div>
+          <MapCanvasSkeleton />
         ) : (
           <div className="w-full h-[380px] sm:h-[440px]">
             <GoogleMap

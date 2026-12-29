@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { RachaoCardSkeleton } from './Skeletons';
 import { doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore';
 import {
   ArrowLeft,
@@ -672,9 +673,7 @@ export function RachaoView({ uid, userPublic, isAdmin, onBack, onToast }: Rachao
       </div>
 
       {loadingAccess ? (
-        <div className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-6 text-center">
-          <p className="text-sm text-[#94A3B8]">Carregando Rachão...</p>
-        </div>
+        <RachaoCardSkeleton />
       ) : !canUseTool ? (
         /* COMPACT PAYWALL / 1-HOUR DEVICE-LOCKED TRIAL */
         <section className="aura-card-gold rounded-2xl bg-[#151B26] border border-[#F5B700]/45 p-4 sm:p-6 space-y-4">

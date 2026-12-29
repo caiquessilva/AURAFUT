@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import { APP_UPDATES_LOG, type AppUpdateEntry } from './src/data/updatesLog.ts';
 
 dotenv.config();
 
@@ -275,6 +276,128 @@ interface ServerAuditLogEntry {
 }
 
 const AUDIT_LOGS_FILE = path.resolve(DATA_DIR, 'audit-logs.json');
+const DISCORD_SYNC_FILE = path.resolve(DATA_DIR, 'discord-sync.json');
+
+interface DiscordSyncState {
+  sentIds: string[];
+  lastSentAtIso: string | null;
+}
+
+const ALLOWED_DISCORD_WEBHOOK_HOSTS = new Set([
+  'discord.com',
+  'discordapp.com',
+  'ptb.discord.com',
+  'canary.discord.com',
+]);
+
+function getValidatedDiscordWebhookUrl(): string | null {
+  const raw = (process.env.DISCORD_WEBHOOK_URL || '').trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== 'https:') return null;
+    if (parsed.port || parsed.username || parsed.password) return null;
+    if (!ALLOWED_DISCORD_WEBHOOK_HOSTS.has(parsed.hostname.toLowerCase())) return null;
+    if (!/^\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/.test(parsed.pathname)) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function readDiscordSyncState(): DiscordSyncState {
+  try {
+    ensureSafeStatePath();
+    if (!DISCORD_SYNC_FILE.startsWith(DATA_DIR + path.sep)) {
+      return { sentIds: [], lastSentAtIso: null };
+    }
+    if (!fs.existsSync(DISCORD_SYNC_FILE)) {
+      return { sentIds: [], lastSentAtIso: null };
+    }
+    const raw = fs.readFileSync(DISCORD_SYNC_FILE, 'utf-8');
+    const parsed = JSON.parse(raw);
+    const sentIds = Array.isArray(parsed?.sentIds)
+      ? parsed.sentIds.filter((id: unknown): id is string => typeof id === 'string').slice(-500)
+      : [];
+    const lastSentAtIso =
+      typeof parsed?.lastSentAtIso === 'string' ? parsed.lastSentAtIso : null;
+    return { sentIds, lastSentAtIso };
+  } catch {
+    return { sentIds: [], lastSentAtIso: null };
+  }
+}
+
+function writeDiscordSyncState(state: DiscordSyncState): void {
+  writeJsonAtomic(DISCORD_SYNC_FILE, {
+    sentIds: Array.from(new Set(state.sentIds)).slice(-500),
+    lastSentAtIso: state.lastSentAtIso,
+  });
+}
+
+function buildDiscordLogEmbed(entry: AppUpdateEntry, numberLabel: string, isLatest: boolean) {
+  return {
+    title: `◆ ${numberLabel} · ${entry.title}`.slice(0, 250),
+    description: entry.summary.slice(0, 2000),
+    color: isLatest ? 0xf5b700 : 0xd4a000,
+    footer: {
+      text: `AURA FUT · Log de atualizações · ${entry.date}`.slice(0, 200),
+    },
+  };
+}
+
+async function sendLogEntriesToDiscord(
+  webhookUrl: string,
+  entriesToSend: Array<{ entry: AppUpdateEntry; numberLabel: string; isLatest: boolean }>
+): Promise<{ sentIds: string[]; failedCount: number; errorMessage?: string }> {
+  const sentIds: string[] = [];
+  let failedCount = 0;
+  let errorMessage: string | undefined;
+
+  // Discord allows up to 10 embeds per webhook message
+  for (let i = 0; i < entriesToSend.length; i += 10) {
+    const chunk = entriesToSend.slice(i, i + 10);
+    const payload = {
+      username: 'AURA FUT · Log',
+      embeds: chunk.map((item) =>
+        buildDiscordLogEmbed(item.entry, item.numberLabel, item.isLatest)
+      ),
+    };
+
+    try {
+      const resp = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        redirect: 'error',
+      });
+
+      if (!resp.ok) {
+        failedCount += chunk.length;
+        errorMessage =
+          resp.status === 429
+            ? 'Limite temporário do Discord atingido. Aguarde alguns segundos e tente novamente.'
+            : resp.status === 404 || resp.status === 401
+            ? 'Webhook do Discord inválido ou removido. Confira a URL nos segredos do servidor.'
+            : `Discord retornou erro HTTP ${resp.status}.`;
+        break;
+      }
+
+      for (const item of chunk) {
+        sentIds.push(item.entry.id);
+      }
+
+      if (i + 10 < entriesToSend.length) {
+        await new Promise((resolve) => setTimeout(resolve, 1100));
+      }
+    } catch {
+      failedCount += chunk.length;
+      errorMessage = 'Falha de conexão ao enviar para o Discord.';
+      break;
+    }
+  }
+
+  return { sentIds, failedCount, errorMessage };
+}
 
 function readAuditLogs(): ServerAuditLogEntry[] {
   try {
@@ -899,6 +1022,161 @@ async function startServer() {
     const logs = readAuditLogs();
     res.json({ logs });
   });
+
+  async function isAuthorizedAdminOrRoot(req: Request): Promise<boolean> {
+    const authHeader = req.headers.authorization || '';
+    if (!authHeader.startsWith('Bearer ')) return false;
+    const bearerToken = authHeader.slice(7).trim();
+    if (verifySessionToken(bearerToken)) return true;
+
+    const verifiedUser = await verifyFirebaseBearer(req);
+    const email = (verifiedUser?.email || '').trim().toLowerCase();
+    return Boolean(
+      verifiedUser?.localId &&
+        verifiedUser?.emailVerified &&
+        (email === '7caiquess@gmail.com' || email === 'aurafutpro@gmail.com')
+    );
+  }
+
+  app.get('/api/admin/discord/updates-status', async (req: Request, res: Response) => {
+    const authorized = await isAuthorizedAdminOrRoot(req);
+    if (!authorized) {
+      res.status(403).json({ error: 'Apenas administradores podem consultar o envio ao Discord.' });
+      return;
+    }
+    const configured = Boolean(getValidatedDiscordWebhookUrl());
+    const syncState = readDiscordSyncState();
+    const validIds = new Set(APP_UPDATES_LOG.map((e) => e.id));
+    const sentIds = syncState.sentIds.filter((id) => validIds.has(id));
+    const pendingCount = APP_UPDATES_LOG.filter((e) => !sentIds.includes(e.id)).length;
+    res.json({
+      configured,
+      totalCount: APP_UPDATES_LOG.length,
+      sentIds,
+      pendingCount,
+      lastSentAtIso: syncState.lastSentAtIso,
+    });
+  });
+
+  app.post('/api/admin/discord/send-updates', writeApiLimiter, async (req: Request, res: Response) => {
+    const authorized = await isAuthorizedAdminOrRoot(req);
+    if (!authorized) {
+      res.status(403).json({ error: 'Apenas administradores podem publicar o Log no Discord.' });
+      return;
+    }
+
+    const webhookUrl = getValidatedDiscordWebhookUrl();
+    if (!webhookUrl) {
+      res.status(400).json({
+        error:
+          'DISCORD_WEBHOOK_URL não configurada ou inválida nos segredos do servidor.',
+      });
+      return;
+    }
+
+    const body = req.body || {};
+    const mode = body.mode === 'all' ? 'all' : body.mode === 'single' ? 'single' : 'pending';
+    const targetId = typeof body.entryId === 'string' ? body.entryId.trim().slice(0, 120) : '';
+
+    const syncState = readDiscordSyncState();
+    const alreadySent = new Set(syncState.sentIds);
+
+    // Order entries oldest -> newest so the Discord channel reads top-to-bottom naturally
+    const indexedEntries = APP_UPDATES_LOG.map((entry, idx) => ({
+      entry,
+      numberLabel: String(APP_UPDATES_LOG.length - idx).padStart(2, '0'),
+      isLatest: idx === 0,
+    }));
+
+    let queue = indexedEntries;
+    if (mode === 'single') {
+      const found = indexedEntries.find((item) => item.entry.id === targetId);
+      if (!found) {
+        res.status(404).json({ error: 'Registro de atualização não encontrado.' });
+        return;
+      }
+      queue = [found];
+    } else if (mode === 'pending') {
+      queue = indexedEntries.filter((item) => !alreadySent.has(item.entry.id)).reverse();
+    } else {
+      queue = [...indexedEntries].reverse();
+    }
+
+    if (queue.length === 0) {
+      res.json({
+        ok: true,
+        sentCount: 0,
+        sentIds: Array.from(alreadySent),
+        pendingCount: 0,
+        lastSentAtIso: syncState.lastSentAtIso,
+      });
+      return;
+    }
+
+    const result = await sendLogEntriesToDiscord(webhookUrl, queue);
+    const nextSentSet = new Set(syncState.sentIds);
+    for (const id of result.sentIds) nextSentSet.add(id);
+    const nextLastSent =
+      result.sentIds.length > 0 ? new Date().toISOString() : syncState.lastSentAtIso;
+
+    if (result.sentIds.length > 0) {
+      writeDiscordSyncState({
+        sentIds: Array.from(nextSentSet),
+        lastSentAtIso: nextLastSent,
+      });
+    }
+
+    const validIds = new Set(APP_UPDATES_LOG.map((e) => e.id));
+    const finalSentIds = Array.from(nextSentSet).filter((id) => validIds.has(id));
+    const pendingCount = APP_UPDATES_LOG.filter((e) => !finalSentIds.includes(e.id)).length;
+
+    if (result.failedCount > 0 && result.sentIds.length === 0) {
+      res.status(502).json({
+        error: result.errorMessage || 'Não foi possível enviar para o Discord.',
+        sentCount: 0,
+        sentIds: finalSentIds,
+        pendingCount,
+        lastSentAtIso: nextLastSent,
+      });
+      return;
+    }
+
+    res.json({
+      ok: result.failedCount === 0,
+      sentCount: result.sentIds.length,
+      sentIds: finalSentIds,
+      pendingCount,
+      lastSentAtIso: nextLastSent,
+      warning: result.errorMessage,
+    });
+  });
+
+  // Optional opt-in auto-sync of unsent AURA Log entries on server boot
+  if (process.env.DISCORD_AUTO_SYNC_UPDATES === 'true') {
+    const bootWebhook = getValidatedDiscordWebhookUrl();
+    if (bootWebhook) {
+      const syncState = readDiscordSyncState();
+      const alreadySent = new Set(syncState.sentIds);
+      const pending = APP_UPDATES_LOG.map((entry, idx) => ({
+        entry,
+        numberLabel: String(APP_UPDATES_LOG.length - idx).padStart(2, '0'),
+        isLatest: idx === 0,
+      }))
+        .filter((item) => !alreadySent.has(item.entry.id))
+        .reverse();
+
+      if (pending.length > 0) {
+        void sendLogEntriesToDiscord(bootWebhook, pending).then((res) => {
+          if (res.sentIds.length > 0) {
+            writeDiscordSyncState({
+              sentIds: [...syncState.sentIds, ...res.sentIds],
+              lastSentAtIso: new Date().toISOString(),
+            });
+          }
+        });
+      }
+    }
+  }
 
   app.get('/api/payments/my-passes', async (req: Request, res: Response) => {
     const verifiedUser = await verifyFirebaseBearer(req);

@@ -1,25 +1,32 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Bell,
   Calendar as CalendarIcon,
+  ChevronRight,
+  Image as ImageIcon,
+  MapPin,
   Plus,
   Shuffle,
   Ticket,
   Trophy,
   Users,
 } from 'lucide-react';
-import { Championship, MatchItem, Team, UserPublic } from '../types';
+import { Championship, MatchItem, MODALITY_LABELS, Team, UserPublic } from '../types';
 import { TeamFifaCard } from './TeamFifaCard';
 import { SponsorMarquee } from './SponsorMarquee';
 import { PWAInstallButton } from './PWAInstallButton';
-import { getMatchOutcome } from '../lib/schedule';
+import { MatchCardGeneratorModal } from './MatchCardGeneratorModal';
+import { CrestAvatar } from './CrestAvatar';
+import { getMatchOutcome, parseScheduledDayToIso } from '../lib/schedule';
 
 interface HomeViewProps {
   uid: string;
   userPublic: UserPublic;
   team: Team | null;
+  teamsMap?: Record<string, Team>;
   championships: Championship[];
   myMatches: MatchItem[];
+  leagueMatches?: MatchItem[];
   registeredTeamsCount: number;
   unreadCount?: number;
   isAuraAuthorized: boolean;
@@ -29,20 +36,192 @@ interface HomeViewProps {
   onEditTeam: () => void;
   onOpenChampionships: () => void;
   onOpenOpenChampionships: () => void;
+  onOpenChampionship?: (champId: string) => void;
   onCreateChampionship: () => void;
   onOpenTeamsDirectory: () => void;
   onOpenAgenda: () => void;
   onOpenNotifications: () => void;
   onOpenSponsors: () => void;
   onOpenRachao: () => void;
+  onToast?: (msg: string) => void;
+}
+
+function sortUpcoming(list: MatchItem[]): MatchItem[] {
+  return [...list].sort((a, b) => {
+    const isoA = parseScheduledDayToIso(a.scheduledDay) || '9999-12-31';
+    const isoB = parseScheduledDayToIso(b.scheduledDay) || '9999-12-31';
+    if (isoA !== isoB) return isoA.localeCompare(isoB);
+    return (a.scheduledTime || '').localeCompare(b.scheduledTime || '');
+  });
+}
+
+function getSafeMapsUrl(match: MatchItem): string | null {
+  if (typeof match.locationLat === 'number' && typeof match.locationLng === 'number') {
+    return `https://www.google.com/maps/search/?api=1&query=${match.locationLat},${match.locationLng}`;
+  }
+  const clean = (match.location || '').trim();
+  if (!clean) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clean)}`;
+}
+
+function NextMatchSpotlight({
+  match,
+  championship,
+  homeTeam,
+  awayTeam,
+  label,
+  recentForm,
+  onOpenTable,
+  onGenerateArt,
+}: {
+  match: MatchItem;
+  championship?: Championship;
+  homeTeam?: Team;
+  awayTeam?: Team;
+  label: string;
+  recentForm?: Array<'V' | 'E' | 'D'>;
+  onOpenTable: () => void;
+  onGenerateArt: () => void;
+}) {
+  const mapsUrl = getSafeMapsUrl(match);
+  return (
+    <section className="rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] p-4 sm:p-5 space-y-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[#F5B700]">
+            {label}
+          </p>
+          <p className="text-xs text-[var(--app-muted)] truncate mt-0.5">
+            {championship?.name || 'Campeonato'} · Rodada {match.round}
+          </p>
+        </div>
+        {recentForm && recentForm.length > 0 && (
+          <div className="flex items-center gap-1 shrink-0" title="Últimos jogos do seu time">
+            {recentForm.map((r, i) => (
+              <span
+                key={i}
+                className={`w-5 h-5 rounded-md text-[10px] font-extrabold flex items-center justify-center ${
+                  r === 'V'
+                    ? 'bg-[#10B981]/20 text-[#10B981]'
+                    : r === 'E'
+                    ? 'bg-[var(--app-surface-hover)] text-[var(--app-muted)]'
+                    : 'bg-[#EF4444]/20 text-[#EF4444]'
+                }`}
+              >
+                {r}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Crest vs Crest */}
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4 rounded-xl bg-[var(--app-bg)] border border-[var(--app-border)]/80 px-3 py-3.5 sm:px-5">
+        <div className="flex flex-col sm:flex-row items-center gap-2 min-w-0 text-center sm:text-left">
+          {homeTeam ? (
+            <CrestAvatar
+              crestType={homeTeam.crestType}
+              crestImageUrl={homeTeam.crestImageUrl}
+              crestBuilder={homeTeam.crestBuilder}
+              teamName={homeTeam.name}
+              size="md"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-[var(--app-surface-hover)] border border-[var(--app-border)] flex items-center justify-center text-xs font-bold text-[var(--app-text)] shrink-0">
+              {match.homeTeamName.slice(0, 2).toUpperCase()}
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="text-xs sm:text-sm font-bold text-[var(--app-text)] truncate max-w-[110px] sm:max-w-[150px]">
+              {match.homeTeamName}
+            </p>
+            <p className="text-[10px] text-[var(--app-muted)] hidden sm:block">Mandante · 2 coletes</p>
+          </div>
+        </div>
+
+        <div className="flex flex-col items-center justify-center px-2 sm:px-3 shrink-0">
+          <span className="font-mono text-base sm:text-lg font-extrabold tabular-nums text-[#F5B700] leading-none">
+            {match.scheduledTime || 'A def.'}
+          </span>
+          <span className="text-[10.5px] font-medium text-[var(--app-muted)] mt-1 whitespace-nowrap">
+            {match.scheduledDay || 'Data a definir'}
+          </span>
+        </div>
+
+        <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2 min-w-0 text-center sm:text-right">
+          <div className="min-w-0">
+            <p className="text-xs sm:text-sm font-bold text-[var(--app-text)] truncate max-w-[110px] sm:max-w-[150px]">
+              {match.awayTeamName}
+            </p>
+            <p className="text-[10px] text-[var(--app-muted)] hidden sm:block">Visitante · 1 colete</p>
+          </div>
+          {awayTeam ? (
+            <CrestAvatar
+              crestType={awayTeam.crestType}
+              crestImageUrl={awayTeam.crestImageUrl}
+              crestBuilder={awayTeam.crestBuilder}
+              teamName={awayTeam.name}
+              size="md"
+            />
+          ) : (
+            <div className="w-10 h-10 rounded-full bg-[var(--app-surface-hover)] border border-[var(--app-border)] flex items-center justify-center text-xs font-bold text-[var(--app-text)] shrink-0">
+              {match.awayTeamName.slice(0, 2).toUpperCase()}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Venue & Actions */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        {mapsUrl ? (
+          <a
+            href={mapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs text-[var(--app-muted)] hover:text-[#10B981] transition-colors min-w-0"
+          >
+            <MapPin className="w-3.5 h-3.5 text-[#10B981] shrink-0" />
+            <span className="truncate">{match.location}</span>
+            <ChevronRight className="w-3 h-3 shrink-0 opacity-70" />
+          </a>
+        ) : (
+          <p className="inline-flex items-center gap-1.5 text-xs text-[var(--app-muted)] min-w-0">
+            <MapPin className="w-3.5 h-3.5 shrink-0 opacity-60" />
+            <span className="truncate">{match.location || 'Local a confirmar'}</span>
+          </p>
+        )}
+
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onGenerateArt}
+            className="min-h-[36px] px-3 rounded-lg bg-[var(--app-bg)] border border-[var(--app-border)] hover:border-[#F5B700]/55 text-xs font-semibold text-[var(--app-text)] inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <ImageIcon className="w-3.5 h-3.5 text-[#F5B700]" />
+            <span>Gerar arte</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenTable}
+            className="min-h-[36px] px-3 rounded-lg bg-[#F5B700] hover:bg-[#E0A800] text-[#0B0E14] text-xs font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer transition-colors"
+          >
+            <span>Ver tabela</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 export function HomeView({
   uid,
   userPublic,
   team,
+  teamsMap = {},
   championships,
   myMatches,
+  leagueMatches = [],
   registeredTeamsCount,
   unreadCount = 0,
   isAuraAuthorized,
@@ -52,13 +231,16 @@ export function HomeView({
   onEditTeam,
   onOpenChampionships,
   onOpenOpenChampionships,
+  onOpenChampionship,
   onCreateChampionship,
   onOpenTeamsDirectory,
   onOpenAgenda,
   onOpenNotifications,
   onOpenSponsors,
   onOpenRachao,
+  onToast,
 }: HomeViewProps) {
+  const [artMatch, setArtMatch] = useState<MatchItem | null>(null);
   const isTeamOwner = Boolean(team && team.ownerId === uid);
   const showAuraView = auraModeActive && isAuraAuthorized;
 
@@ -106,6 +288,42 @@ export function HomeView({
     () => (team ? championships.filter((c) => c.teamIds.includes(team.id)).length : 0),
     [championships, team]
   );
+
+  const nextPlayerMatch = useMemo(() => {
+    const sorted = sortUpcoming(upcomingMatches);
+    return sorted[0] || null;
+  }, [upcomingMatches]);
+
+  const nextOrganizerMatch = useMemo(() => {
+    const myChampIds = new Set(
+      championships.filter((c) => c.organizerId === uid).map((c) => c.id)
+    );
+    const candidates = leagueMatches.filter(
+      (m) => m.status === 'scheduled' && (myChampIds.has(m.championshipId) || m.organizerId === uid)
+    );
+    const fallback = candidates.length > 0 ? candidates : leagueMatches.filter((m) => m.status === 'scheduled');
+    return sortUpcoming(fallback)[0] || null;
+  }, [championships, leagueMatches, uid]);
+
+  const recentForm = useMemo<Array<'V' | 'E' | 'D'>>(() => {
+    if (!team) return [];
+    const sorted = [...finishedMatches].sort((a, b) => {
+      const isoA = parseScheduledDayToIso(a.scheduledDay) || '0000-00-00';
+      const isoB = parseScheduledDayToIso(b.scheduledDay) || '0000-00-00';
+      if (isoA !== isoB) return isoB.localeCompare(isoA);
+      return b.round - a.round;
+    });
+    return sorted.slice(0, 5).map((m) => {
+      const isHome = m.homeTeamId === team.id;
+      const outcome = getMatchOutcome(m);
+      if (outcome.isDraw) return 'E';
+      return (isHome ? outcome.homeWon : outcome.awayWon) ? 'V' : 'D';
+    }).reverse();
+  }, [finishedMatches, team]);
+
+  const artChamp = artMatch
+    ? championships.find((c) => c.id === artMatch.championshipId)
+    : undefined;
 
   if (showAuraView) {
     return (
@@ -175,6 +393,22 @@ export function HomeView({
           </div>
         </section>
 
+        {nextOrganizerMatch && (
+          <NextMatchSpotlight
+            label="Próximo jogo da sua liga"
+            match={nextOrganizerMatch}
+            championship={championships.find((c) => c.id === nextOrganizerMatch.championshipId)}
+            homeTeam={teamsMap[nextOrganizerMatch.homeTeamId]}
+            awayTeam={teamsMap[nextOrganizerMatch.awayTeamId]}
+            onOpenTable={() =>
+              onOpenChampionship
+                ? onOpenChampionship(nextOrganizerMatch.championshipId)
+                : onOpenChampionships()
+            }
+            onGenerateArt={() => setArtMatch(nextOrganizerMatch)}
+          />
+        )}
+
         <section className="space-y-2">
           <h2 className="font-display text-lg font-bold tracking-wide text-[#F8FAFC]">
             Menu rápido
@@ -205,7 +439,7 @@ export function HomeView({
                 Campeonatos
               </span>
               <span className="text-[11px] font-mono tabular-nums text-[#94A3B8]">
-                {organizedChampsCount} {organizedChampsCount === 1 ? 'meu' : 'meus'}
+                {organizedChampsCount} {organizedChampsCount === 1 ? 'criado' : 'criados'}
               </span>
             </button>
 
@@ -216,10 +450,10 @@ export function HomeView({
             >
               <Users className="w-5 h-5 text-[#10B981] shrink-0" />
               <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
-                Times
+                Todos os times
               </span>
               <span className="text-[11px] font-mono tabular-nums text-[#10B981]">
-                {registeredTeamsCount} {registeredTeamsCount === 1 ? 'time' : 'times'}
+                {registeredTeamsCount} {registeredTeamsCount === 1 ? 'equipe' : 'equipes'}
               </span>
             </button>
 
@@ -238,8 +472,8 @@ export function HomeView({
                 }`}
               >
                 {unreadCount > 0
-                  ? `${unreadCount} ${unreadCount === 1 ? 'novo' : 'novos'}`
-                  : 'Alertas'}
+                  ? `${unreadCount} ${unreadCount === 1 ? 'recado novo' : 'recados novos'}`
+                  : 'Ver recados'}
               </span>
             </button>
           </div>
@@ -271,6 +505,19 @@ export function HomeView({
         <PWAInstallButton />
 
         <SponsorMarquee onOpenSponsors={onOpenSponsors} />
+
+        {artMatch && (
+          <MatchCardGeneratorModal
+            match={artMatch}
+            championshipName={artChamp?.name || 'Campeonato'}
+            modalityLabel={artChamp ? MODALITY_LABELS[artChamp.modality] : undefined}
+            roundLabel={`Rodada ${artMatch.round}`}
+            homeTeam={teamsMap[artMatch.homeTeamId]}
+            awayTeam={teamsMap[artMatch.awayTeamId]}
+            onClose={() => setArtMatch(null)}
+            onToast={(msg) => onToast?.(msg)}
+          />
+        )}
       </div>
     );
   }
@@ -302,14 +549,50 @@ export function HomeView({
         onEditTeam={onEditTeam}
       />
 
+      {/* Next Match Hero Card (the #1 reason players open the app on game day) */}
+      {nextPlayerMatch ? (
+        <NextMatchSpotlight
+          label="Seu próximo jogo"
+          match={nextPlayerMatch}
+          championship={championships.find((c) => c.id === nextPlayerMatch.championshipId)}
+          homeTeam={teamsMap[nextPlayerMatch.homeTeamId]}
+          awayTeam={teamsMap[nextPlayerMatch.awayTeamId]}
+          recentForm={recentForm}
+          onOpenTable={() =>
+            onOpenChampionship
+              ? onOpenChampionship(nextPlayerMatch.championshipId)
+              : onOpenChampionships()
+          }
+          onGenerateArt={() => setArtMatch(nextPlayerMatch)}
+        />
+      ) : (
+        <div className="rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <CalendarIcon className="w-4 h-4 text-[#10B981] shrink-0" />
+            <p className="text-xs sm:text-sm text-[var(--app-muted)] truncate">
+              {team
+                ? 'Nenhum jogo marcado ainda para o seu time.'
+                : 'Entre em um campeonato para acompanhar seus jogos aqui.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openChampionshipsCount > 0 ? onOpenOpenChampionships : onOpenChampionships}
+            className="min-h-[34px] px-3 rounded-lg bg-[var(--app-bg)] border border-[var(--app-border)] hover:border-[#F5B700]/55 text-xs font-semibold text-[var(--app-text)] whitespace-nowrap self-start sm:self-auto cursor-pointer transition-colors"
+          >
+            {openChampionshipsCount > 0 ? 'Ver vagas abertas' : 'Ver campeonatos'}
+          </button>
+        </div>
+      )}
+
       {/* Compact Quick Menu */}
       <section className="space-y-2">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="font-display text-lg font-bold tracking-wide text-[#F8FAFC]">
-            Menu rápido
+            Atalhos rápidos
           </h2>
           <span className="text-[11px] text-[#94A3B8] whitespace-nowrap">
-            Leitura · Gestão
+            Toque para abrir
           </span>
         </div>
 
@@ -321,12 +604,12 @@ export function HomeView({
           >
             <Trophy className="w-5 h-5 text-[#F5B700] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
-              Campeonatos
+              Jogos e tabelas
             </span>
             <span className="text-[11px] font-mono tabular-nums text-[#94A3B8]">
               {team && myChampionshipsCount > 0
                 ? `${myChampionshipsCount} inscrito${myChampionshipsCount > 1 ? 's' : ''}`
-                : `${championships.length} ${championships.length === 1 ? 'liga' : 'ligas'}`}
+                : `${championships.length} ${championships.length === 1 ? 'torneio' : 'torneios'}`}
             </span>
           </button>
 
@@ -337,10 +620,10 @@ export function HomeView({
           >
             <Ticket className="w-5 h-5 text-[#10B981] shrink-0" />
             <span className="text-xs sm:text-sm font-semibold text-[#F8FAFC] leading-tight">
-              Inscrições
+              Entrar em torneio
             </span>
             <span className="text-[11px] font-mono tabular-nums text-[#10B981]">
-              {openChampionshipsCount} {openChampionshipsCount === 1 ? 'aberto' : 'abertos'}
+              {openChampionshipsCount} {openChampionshipsCount === 1 ? 'aberto agora' : 'abertos agora'}
             </span>
           </button>
 
@@ -355,8 +638,8 @@ export function HomeView({
             </span>
             <span className="text-[11px] font-mono tabular-nums text-[#94A3B8]">
               {upcomingMatches.length > 0
-                ? `${upcomingMatches.length} agendado${upcomingMatches.length > 1 ? 's' : ''}`
-                : 'Agenda'}
+                ? `${upcomingMatches.length} marcado${upcomingMatches.length > 1 ? 's' : ''}`
+                : 'Dia e hora'}
             </span>
           </button>
 
@@ -375,8 +658,8 @@ export function HomeView({
               }`}
             >
               {unreadCount > 0
-                ? `${unreadCount} ${unreadCount === 1 ? 'novo' : 'novos'}`
-                : 'Alertas'}
+                ? `${unreadCount} ${unreadCount === 1 ? 'recado novo' : 'recados novos'}`
+                : 'Ver recados'}
             </span>
           </button>
         </div>
@@ -409,6 +692,19 @@ export function HomeView({
       <PWAInstallButton />
 
       <SponsorMarquee onOpenSponsors={onOpenSponsors} />
+
+      {artMatch && (
+        <MatchCardGeneratorModal
+          match={artMatch}
+          championshipName={artChamp?.name || 'Campeonato'}
+          modalityLabel={artChamp ? MODALITY_LABELS[artChamp.modality] : undefined}
+          roundLabel={`Rodada ${artMatch.round}`}
+          homeTeam={teamsMap[artMatch.homeTeamId]}
+          awayTeam={teamsMap[artMatch.awayTeamId]}
+          onClose={() => setArtMatch(null)}
+          onToast={(msg) => onToast?.(msg)}
+        />
+      )}
     </div>
   );
 }
