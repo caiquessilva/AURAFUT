@@ -548,7 +548,7 @@ export function AuthView({
               aria-label={isMuted ? 'Ativar som' : 'Silenciar som'}
               aria-pressed={!isMuted}
               title={isMuted ? 'Ativar som' : 'Silenciar som'}
-              className={`h-8 w-8 sm:h-[38px] sm:w-[38px] rounded-xl border flex items-center justify-center transition-all cursor-pointer shrink-0 ${
+              className={`min-h-[44px] min-w-[44px] sm:h-[40px] sm:w-[40px] rounded-xl border flex items-center justify-center transition-all cursor-pointer shrink-0 ${
                 isMuted
                   ? 'bg-[#151B26] border-[#232B3A] text-[#94A3B8] hover:text-[#F8FAFC] hover:border-[#F5B700]/45'
                   : 'bg-[#151B26] border-[#F5B700]/55 text-[#F5B700] shadow-[0_0_16px_rgba(245,183,0,0.16)]'
@@ -662,26 +662,53 @@ export function AuthView({
                 <h1 className="solo-headline-aura font-display text-[23px] min-[390px]:text-[28px] sm:text-4xl lg:text-[54px] font-extrabold tracking-tight leading-[1.02] text-white text-balance">
                   O jogo de rua com aura de estádio.
                 </h1>
-                <p className="text-[11.5px] sm:text-sm text-zinc-200/90 leading-snug sm:leading-relaxed max-w-md">
-                  Cadastre seu time, suba de nível em cada rodada e dispute campeonatos com tabelas inteligentes, códigos exclusivos e identidade própria.
+                <p className="text-xs sm:text-sm text-zinc-100/95 leading-snug sm:leading-relaxed max-w-md">
+                  Tabela, próximos jogos, classificação e inscrição do seu time em tempo real para várzea, society e futsal.
                 </p>
               </div>
             </div>
 
+            {/* First-fold Clear Dual CTAs (Public Guest vs Login/Create Team) */}
+            <div className="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-3 pb-2 max-w-md">
+              {onOpenPublicChampionships && (
+                <button
+                  type="button"
+                  onClick={onOpenPublicChampionships}
+                  className="aura-btn-gold min-h-[44px] px-4 rounded-xl text-[#0B0E14] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer"
+                >
+                  <span>Ver Campeonatos</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </button>
+              )}
+              <a
+                href="#acesso-conta"
+                onClick={(e) => {
+                  e.preventDefault();
+                  document.getElementById('acesso-conta')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}
+                className="min-h-[44px] px-4 rounded-xl bg-black/65 hover:bg-black/80 border border-white/25 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 backdrop-blur-sm transition-colors cursor-pointer"
+              >
+                <span>Entrar / Criar Time</span>
+              </a>
+            </div>
+
             {/* Bottom Quiet Unboxed Metadata */}
-            <div className="relative z-10 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tracking-wide text-zinc-300/85">
-              <span>Futsal</span>
+            <div className="relative z-10 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tracking-wide text-zinc-200/90">
+              <span>Várzea</span>
               <span aria-hidden="true">·</span>
               <span>Society</span>
               <span aria-hidden="true">·</span>
-              <span>Campo</span>
+              <span>Futsal</span>
               <span aria-hidden="true">·</span>
-              <span className="text-[#10B981] font-semibold">Gestão completa</span>
+              <span className="text-[#34D399] font-semibold">Leitura livre sem login</span>
             </div>
           </section>
 
           {/* Right Form Panel */}
-          <section className="relative lg:col-span-6 flex flex-col justify-center solo-system-frame rounded-2xl bg-[#151B26] p-3.5 sm:p-6 lg:p-8 min-w-0">
+          <section
+            id="acesso-conta"
+            className="relative lg:col-span-6 flex flex-col justify-center solo-system-frame rounded-2xl bg-[#151B26] p-3.5 sm:p-6 lg:p-8 min-w-0 scroll-mt-16"
+          >
             <span aria-hidden="true" className="solo-corner top-0 left-0 border-t-2 border-l-2 rounded-tl-2xl" />
             <span aria-hidden="true" className="solo-corner top-0 right-0 border-t-2 border-r-2 rounded-tr-2xl" />
             <span aria-hidden="true" className="solo-corner bottom-0 left-0 border-b-2 border-l-2 rounded-bl-2xl" />

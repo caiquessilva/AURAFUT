@@ -114,7 +114,7 @@ import {
 } from '../types';
 import { CrestAvatar } from './CrestAvatar';
 import { MatchCardGeneratorModal } from './MatchCardGeneratorModal';
-import { BracketSkeleton, InviteRowSkeleton, MatchListSkeleton } from './Skeletons';
+import { BracketSkeleton, InviteRowSkeleton, MatchListSkeleton, StandingsSkeleton } from './Skeletons';
 
 interface ChampionshipsViewProps {
   uid: string;
@@ -1000,6 +1000,10 @@ export function ChampionshipsView({
       return;
     }
     if (champ.teamIds.includes(myTeam.id) || champ.teamIds.length >= champ.maxTeams) {
+      return;
+    }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      onToast('Sem conexão com a internet. Reconecte para confirmar sua inscrição.');
       return;
     }
     setBusyAction(true);
@@ -2227,6 +2231,11 @@ export function ChampionshipsView({
       );
       return;
     }
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      setScoreError('Sem conexão com a internet. Reconecte para salvar o placar.');
+      onToast('Sem internet — não foi possível salvar o placar agora.');
+      return;
+    }
     setScoreError('');
 
     let finalHome = Math.max(0, Math.min(99, scoreHome));
@@ -3029,6 +3038,15 @@ export function ChampionshipsView({
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#10B981]/15 border border-[#10B981]/40 text-[11px] font-bold text-[#10B981]">
                   <Globe className="w-3 h-3" />
                   Aberto ao Público
+                </span>
+              )}
+              {hasEditAccess ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F5B700]/15 border border-[#F5B700]/45 text-[11px] font-bold text-[#F5B700]">
+                  Modo gestão
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[var(--app-bg)] border border-[var(--app-border)] text-[11px] font-semibold text-[var(--app-muted)]">
+                  Modo leitura · Apenas organizador edita
                 </span>
               )}
             </div>
@@ -3873,6 +3891,9 @@ export function ChampionshipsView({
                     : 'Clubes sem alcance matemático ao líder são marcados como eliminados do título.'}
                 </p>
               </div>
+              {loadingMatches ? (
+                <StandingsSkeleton rows={Math.min(8, Math.max(4, selectedChamp.teamIds.length || 5))} />
+              ) : (
               <table className="w-full text-left border-collapse min-w-[640px]">
                 <thead>
                   <tr className="border-b border-[var(--app-border)] text-[11px] text-[var(--app-muted)]">
@@ -4039,6 +4060,7 @@ export function ChampionshipsView({
                   )}
                 </tbody>
               </table>
+              )}
             </section>
 
             <section className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-5 space-y-4">
@@ -4141,16 +4163,32 @@ export function ChampionshipsView({
                           →
                         </button>
                       </div>
-                      <span className="text-[11px] font-mono text-[#94A3B8] px-1">
+                      <span className="text-[11px] font-mono tabular-nums text-[#94A3B8] px-1">
                         Exibindo {visibleLeagueMatches.length} de {filteredLeagueMatches.length} jogos
                       </span>
                     </div>
                   )}
                   <div className="space-y-2.5">
                   {visibleLeagueMatches.length === 0 ? (
-                    <p className="text-xs text-[#94A3B8] py-6 text-center">
-                      Nenhum jogo encontrado para o filtro selecionado.
-                    </p>
+                    <div className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-6 text-center space-y-2">
+                      <p className="text-sm font-semibold text-[#F8FAFC]">
+                        Nenhum jogo agendado para esta rodada ainda
+                      </p>
+                      <p className="text-xs text-[#94A3B8]">
+                        {isTeamFilterActive
+                          ? 'Limpe o filtro de time ou busque por outra equipe para ver os confrontos.'
+                          : 'Troque de rodada acima ou visualize todas as partidas do campeonato.'}
+                      </p>
+                      {!isTeamFilterActive && leagueRoundFilter !== 'all' && (
+                        <button
+                          type="button"
+                          onClick={() => setLeagueRoundFilter('all')}
+                          className="min-h-[40px] px-4 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#F5B700] hover:border-[#F5B700]/50 cursor-pointer"
+                        >
+                          Ver todas as rodadas
+                        </button>
+                      )}
+                    </div>
                   ) : visibleLeagueMatches.map((m) => {
                     const isObsOpen = openObsMatchId === m.id;
                     const hasObs = Boolean(m.observation && m.observation.trim().length > 0);
@@ -4161,12 +4199,12 @@ export function ChampionshipsView({
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                           <div className="space-y-1.5 flex-1 min-w-0">
-                            <p className="text-[11px] text-[#94A3B8]">
+                            <p className="text-[11px] text-[#94A3B8] tabular-nums">
                               <span className="font-semibold text-[#F5B700]">
                                 Rodada {m.round}
                               </span>{' '}
                               · <strong className="text-[#F8FAFC]">{m.scheduledDay}</strong> às{' '}
-                              <strong className="font-mono text-[#10B981]">
+                              <strong className="font-mono tabular-nums text-[#10B981]">
                                 {m.scheduledTime}
                               </strong>{' '}
                               ·{' '}
@@ -4225,27 +4263,33 @@ export function ChampionshipsView({
                               Arte
                             </button>
 
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (isObsOpen) {
-                                  setOpenObsMatchId(null);
-                                } else {
-                                  setOpenObsMatchId(m.id);
-                                  setObsDraft(m.observation || '');
-                                }
-                              }}
-                              className={`min-h-[40px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors ${
-                                isObsOpen
-                                  ? 'bg-[#F5B700]/15 border-[#F5B700] text-[#F5B700]'
-                                  : hasObs
-                                  ? 'bg-[#151B26] border-[#F5B700]/45 text-[#F5B700]'
-                                  : 'bg-[#151B26] border-[#232B3A] text-[#94A3B8] hover:text-[#F8FAFC]'
-                              }`}
-                            >
-                              <FileText className="w-3.5 h-3.5" />
-                              {hasObs ? 'Observação (Salva)' : 'Observação'}
-                            </button>
+                            {(hasEditAccess || hasObs) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (isObsOpen) {
+                                    setOpenObsMatchId(null);
+                                  } else {
+                                    setOpenObsMatchId(m.id);
+                                    setObsDraft(m.observation || '');
+                                  }
+                                }}
+                                className={`min-h-[44px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer ${
+                                  isObsOpen
+                                    ? 'bg-[#F5B700]/15 border-[#F5B700] text-[#F5B700]'
+                                    : hasObs
+                                    ? 'bg-[#151B26] border-[#F5B700]/45 text-[#F5B700]'
+                                    : 'bg-[#151B26] border-[#232B3A] text-[#94A3B8] hover:text-[#F8FAFC]'
+                                }`}
+                              >
+                                <FileText className="w-3.5 h-3.5" />
+                                {hasEditAccess
+                                  ? hasObs
+                                    ? 'Observação (Salva)'
+                                    : 'Observação'
+                                  : 'Ver observação'}
+                              </button>
+                            )}
 
                             {hasEditAccess && selectedChamp.status !== 'finished' && (
                               <>
@@ -4349,7 +4393,7 @@ export function ChampionshipsView({
                       Feriado / Reagendar Data
                     </button>
                   )}
-                <span className="font-mono text-xs text-[#F5B700] shrink-0">
+                <span className="font-mono tabular-nums text-xs text-[#F5B700] shrink-0">
                   {survivingTeamIds.length} vivos · {eliminatedTeamIds.size} eliminados
                 </span>
               </div>
@@ -4492,9 +4536,9 @@ export function ChampionshipsView({
                                   className="rounded-xl bg-[#0B0E14] border border-[#232B3A] p-3.5 space-y-2.5"
                                 >
                                   <div className="flex items-center justify-between gap-2">
-                                    <p className="text-[11px] text-[#94A3B8] truncate">
+                                    <p className="text-[11px] text-[#94A3B8] tabular-nums truncate">
                                       <strong className="text-[#F8FAFC]">{m.scheduledDay}</strong> às{' '}
-                                      <strong className="font-mono text-[#10B981]">
+                                      <strong className="font-mono tabular-nums text-[#10B981]">
                                         {m.scheduledTime}
                                       </strong>{' '}
                                       · <span className="text-[#94A3B8]">{m.location}</span>
@@ -4650,27 +4694,33 @@ export function ChampionshipsView({
                                       Arte
                                     </button>
 
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        if (isObsOpen) {
-                                          setOpenObsMatchId(null);
-                                        } else {
-                                          setOpenObsMatchId(m.id);
-                                          setObsDraft(m.observation || '');
-                                        }
-                                      }}
-                                      className={`min-h-[38px] px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                                        isObsOpen
-                                          ? 'bg-[#F5B700]/15 border-[#F5B700] text-[#F5B700]'
-                                          : hasObs
-                                          ? 'bg-[#151B26] border-[#F5B700]/45 text-[#F5B700]'
-                                          : 'bg-[#151B26] border-[#232B3A] text-[#94A3B8] hover:text-[#F8FAFC]'
-                                      }`}
-                                    >
-                                      <FileText className="w-3.5 h-3.5" />
-                                      {hasObs ? 'Observação (Salva)' : 'Observação'}
-                                    </button>
+                                    {(hasEditAccess || hasObs) && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (isObsOpen) {
+                                            setOpenObsMatchId(null);
+                                          } else {
+                                            setOpenObsMatchId(m.id);
+                                            setObsDraft(m.observation || '');
+                                          }
+                                        }}
+                                        className={`min-h-[44px] px-3 rounded-lg border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                                          isObsOpen
+                                            ? 'bg-[#F5B700]/15 border-[#F5B700] text-[#F5B700]'
+                                            : hasObs
+                                            ? 'bg-[#151B26] border-[#F5B700]/45 text-[#F5B700]'
+                                            : 'bg-[#151B26] border-[#232B3A] text-[#94A3B8] hover:text-[#F8FAFC]'
+                                        }`}
+                                      >
+                                        <FileText className="w-3.5 h-3.5" />
+                                        {hasEditAccess
+                                          ? hasObs
+                                            ? 'Observação (Salva)'
+                                            : 'Observação'
+                                          : 'Ver observação'}
+                                      </button>
+                                    )}
 
                                     {hasEditAccess && selectedChamp.status !== 'finished' && (
                                       <button
@@ -5922,11 +5972,24 @@ export function ChampionshipsView({
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1 min-w-0">
-          <h1 className="font-display text-[28px] sm:text-4xl font-extrabold tracking-wide leading-tight text-[#F8FAFC] text-balance">
-            Torneios
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-[28px] sm:text-4xl font-extrabold tracking-wide leading-tight text-[#F8FAFC] text-balance">
+              Torneios
+            </h1>
+            {publicMode ? (
+              <span className="px-2 py-0.5 rounded-md bg-[#10B981]/15 border border-[#10B981]/35 text-[11px] font-bold text-[#10B981]">
+                Modo leitura
+              </span>
+            ) : canCreateChamp ? (
+              <span className="px-2 py-0.5 rounded-md bg-[#F5B700]/15 border border-[#F5B700]/40 text-[11px] font-bold text-[#F5B700]">
+                Modo gestão
+              </span>
+            ) : null}
+          </div>
           <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
-            {canCreateChamp
+            {publicMode
+              ? 'Acompanhe tabelas, jogos e classificações sem precisar entrar. Faça login apenas para inscrever seu time.'
+              : canCreateChamp
               ? 'Crie torneios oficiais ou gerencie partidas, sedes e convites.'
               : 'Inscreva seu time em torneios abertos ou entre usando convites privados.'}
           </p>

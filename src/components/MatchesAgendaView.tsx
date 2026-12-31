@@ -148,7 +148,7 @@ export function MatchesAgendaView({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[40px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs sm:text-sm font-medium text-[#F8FAFC] inline-flex items-center gap-2 hover:border-[#F5B700]/50 transition-colors cursor-pointer"
+          className="min-h-[44px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs sm:text-sm font-medium text-[#F8FAFC] inline-flex items-center gap-2 hover:border-[#F5B700]/50 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4 text-[#F5B700]" />
           Voltar
@@ -172,7 +172,7 @@ export function MatchesAgendaView({
           <button
             type="button"
             onClick={() => setTab('scheduled')}
-            className={`min-h-[38px] sm:min-h-[40px] px-2 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors ${
+            className={`min-h-[44px] px-2 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors cursor-pointer ${
               tab === 'scheduled'
                 ? 'bg-[#F5B700] text-[#0B0E14]'
                 : 'text-[#94A3B8] hover:text-[#F8FAFC]'
@@ -183,7 +183,7 @@ export function MatchesAgendaView({
           <button
             type="button"
             onClick={() => setTab('finished')}
-            className={`min-h-[38px] sm:min-h-[40px] px-2 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors ${
+            className={`min-h-[44px] px-2 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors cursor-pointer ${
               tab === 'finished'
                 ? 'bg-[#F5B700] text-[#0B0E14]'
                 : 'text-[#94A3B8] hover:text-[#F8FAFC]'
@@ -344,7 +344,7 @@ export function MatchesAgendaView({
                     <button
                       type="button"
                       onClick={() => onOpenChampionship(champ.id)}
-                      className="min-h-[40px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#F5B700] hover:border-[#F5B700]/50 inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap shrink-0 transition-colors"
+                      className="min-h-[44px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs font-semibold text-[#F5B700] hover:border-[#F5B700]/50 inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                     >
                       Ver tabela do torneio
                       <ChevronRight className="w-4 h-4" />
@@ -504,7 +504,7 @@ export function MatchesAgendaView({
                                     : undefined,
                                 })
                               }
-                              className="min-h-[38px] px-3 rounded-lg bg-[#0B0E14] border border-[#F5B700]/40 text-[#F5B700] font-medium hover:bg-[#F5B700]/10 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                              className="min-h-[44px] px-3.5 rounded-lg bg-[#0B0E14] border border-[#F5B700]/40 text-[#F5B700] font-semibold hover:bg-[#F5B700]/10 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                             >
                               <ImageIcon className="w-3.5 h-3.5" />
                               Arte
@@ -512,8 +512,11 @@ export function MatchesAgendaView({
                             {m.status === 'scheduled' && (
                               <button
                                 type="button"
-                                onClick={() => downloadMatchIcs(m, champName)}
-                                className="min-h-[38px] px-3 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-[#10B981] font-medium hover:border-[#10B981]/50 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
+                                onClick={() => {
+                                  downloadMatchIcs(m, champName);
+                                  onToast?.('Arquivo do jogo baixado para o seu calendário!');
+                                }}
+                                className="min-h-[44px] px-3.5 rounded-lg bg-[#0B0E14] border border-[#232B3A] text-[#10B981] font-semibold hover:border-[#10B981]/50 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer"
                               >
                                 <Download className="w-3.5 h-3.5" />
                                 Calendário

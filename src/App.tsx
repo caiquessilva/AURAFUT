@@ -77,6 +77,7 @@ import { QuickSearchModal } from './components/QuickSearchModal';
 import { BrandLogo } from './components/BrandLogo';
 import { ThemeToggle } from './components/ThemeToggle';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { ChampionshipListSkeleton } from './components/Skeletons';
 import { NewYear2027Banner, NewYear2027Fireworks } from './components/NewYear2027Overlay';
 import { useTheme } from './lib/theme';
 import {
@@ -879,45 +880,51 @@ function ArenaAppContent() {
       return (
         <div className="min-h-dvh bg-[#0B0E14] text-[#F8FAFC] flex flex-col">
           <header className="sticky top-0 z-30 border-b border-[#232B3A] bg-[#0B0E14]/92 backdrop-blur-md pt-safe">
-            <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+            <div className="max-w-5xl mx-auto px-3 sm:px-6 min-h-[56px] py-1.5 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setPublicBrowseMode(false)}
-                className="flex items-center gap-2.5 min-w-0 cursor-pointer"
+                className="flex items-center gap-2 min-w-0 cursor-pointer min-h-[44px]"
               >
                 <BrandLogo variant="mark" className="w-8 h-8 shrink-0" />
-                <span className="font-display text-lg font-bold text-[#F8FAFC] truncate">
-                  {appConfig.appName}
-                </span>
-                <span className="hidden sm:inline-block rounded-md px-2 py-0.5 text-[10px] font-bold bg-[#10B981]/15 text-[#10B981] shrink-0">
-                  Visualização pública
-                </span>
+                <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 min-w-0 text-left">
+                  <span className="font-display text-lg font-bold text-[#F8FAFC] truncate leading-none">
+                    {appConfig.appName}
+                  </span>
+                  <span className="inline-block w-fit rounded-md px-1.5 py-0.5 mt-0.5 sm:mt-0 text-[10px] font-bold bg-[#10B981]/15 text-[#10B981] shrink-0 leading-none">
+                    Modo leitura
+                  </span>
+                </div>
               </button>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => setTheme(theme === 'light' ? 'black' : 'light')}
                   aria-label={theme === 'light' ? 'Ativar modo escuro' : 'Ativar modo claro'}
-                  className="min-h-[38px] min-w-[38px] rounded-xl bg-[#151B26] border border-[#232B3A] text-[#F8FAFC] hover:border-[#F5B700]/50 flex items-center justify-center transition-colors cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] rounded-xl bg-[#151B26] border border-[#232B3A] text-[#F8FAFC] hover:border-[#F5B700]/50 flex items-center justify-center transition-colors cursor-pointer"
                 >
                   {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4 text-[#F5B700]" />}
                 </button>
                 <button
                   type="button"
                   onClick={() => setPublicBrowseMode(false)}
-                  className="min-h-[38px] px-3.5 rounded-xl bg-[#F5B700] text-[#0B0E14] text-xs font-bold hover:bg-[#D9A300] whitespace-nowrap transition-colors cursor-pointer"
+                  className="min-h-[44px] px-3 sm:px-4 rounded-xl bg-[#F5B700] text-[#0B0E14] text-xs font-extrabold hover:bg-[#D9A300] whitespace-nowrap transition-colors cursor-pointer"
                 >
-                  Entrar / Criar conta
+                  Entrar / Criar Time
                 </button>
               </div>
             </div>
           </header>
 
-          <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 pb-safe">
+          <main className="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-safe">
             {publicLoading && championships.length === 0 ? (
-              <div className="rounded-2xl bg-[#151B26] border border-[#232B3A] p-8 text-center text-sm text-[#94A3B8]">
-                Carregando campeonatos e tabelas públicas...
+              <div className="space-y-4">
+                <div className="space-y-1.5">
+                  <div className="h-7 w-40 rounded-lg bg-[var(--app-surface-hover)] animate-pulse" />
+                  <div className="h-4 w-72 max-w-full rounded-lg bg-[var(--app-surface-hover)] animate-pulse" />
+                </div>
+                <ChampionshipListSkeleton count={3} />
               </div>
             ) : (
               <ChampionshipsView
@@ -944,7 +951,11 @@ function ArenaAppContent() {
           </main>
 
           {toastMsg && (
-            <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-[#151B26] border border-[#F5B700]/50 text-xs sm:text-sm font-medium text-[#F8FAFC] shadow-xl max-w-[92vw] sm:max-w-lg text-center">
+            <div
+              role="status"
+              aria-live="polite"
+              className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-[#151B26] border border-[#F5B700]/55 text-xs sm:text-sm font-semibold text-[#F8FAFC] shadow-2xl max-w-[92vw] sm:max-w-lg text-center"
+            >
               {toastMsg}
             </div>
           )}
@@ -1157,9 +1168,9 @@ function ArenaAppContent() {
                 type="button"
                 onClick={() => setMobileNavOpen(true)}
                 aria-label="Abrir menu"
-                className="lg:hidden h-8 w-8 sm:h-9 sm:w-9 rounded-lg flex items-center justify-center text-[var(--app-text)] hover:bg-[var(--app-surface-hover)] transition-colors shrink-0 cursor-pointer"
+                className="lg:hidden min-h-[44px] min-w-[44px] rounded-lg flex items-center justify-center text-[var(--app-text)] hover:bg-[var(--app-surface-hover)] transition-colors shrink-0 cursor-pointer"
               >
-                <Menu className="w-[18px] h-[18px]" strokeWidth={1.9} />
+                <Menu className="w-[20px] h-[20px]" strokeWidth={2} />
               </button>
 
               {activeTab !== 'home' && (
@@ -1641,8 +1652,8 @@ function ArenaAppContent() {
             key={id}
             type="button"
             onClick={onPress}
-            className={`relative min-h-[52px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer px-0.5 ${
-              active ? 'text-[#F5B700]' : 'text-[var(--app-muted)]'
+            className={`relative min-h-[54px] flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer px-0.5 ${
+              active ? 'text-[#F5B700]' : 'text-[var(--app-muted)] hover:text-[var(--app-text)]'
             }`}
           >
               {active && (
@@ -1671,7 +1682,11 @@ function ArenaAppContent() {
 
       {/* Non-Blocking Toast (safe-area aware) */}
       {toastMsg && (
-        <div className="aura-card fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-[var(--app-surface)]/95 backdrop-blur-md border border-[#F5B700]/45 text-xs sm:text-sm font-medium text-[var(--app-text)] max-w-[92vw] sm:max-w-lg text-center">
+        <div
+          role="status"
+          aria-live="polite"
+          className="aura-card fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] lg:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-xl bg-[var(--app-surface)]/95 backdrop-blur-md border border-[#F5B700]/55 text-xs sm:text-sm font-semibold text-[var(--app-text)] shadow-2xl max-w-[92vw] sm:max-w-lg text-center"
+        >
           {toastMsg}
         </div>
       )}

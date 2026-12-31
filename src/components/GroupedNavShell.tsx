@@ -40,6 +40,7 @@ export interface GroupedNavChild {
   tab: NavTabId;
   champFilter?: ChampStatusFilter;
   badge?: number;
+  tag?: string;
   active: boolean;
   onSelect: () => void;
 }
@@ -167,6 +168,7 @@ export function buildNavGroups({
           label: 'Sortear rachão',
           hint: 'Dividir times na hora',
           tab: 'rachao',
+          tag: 'Beta',
           active: activeTab === 'rachao',
           onSelect: () => onNavigateTab('rachao'),
         },
@@ -525,7 +527,7 @@ export function GroupedNavPanel({
                               tabIndex={isExpanded ? 0 : -1}
                               aria-current={item.active ? 'page' : undefined}
                               onClick={() => handleAction(item.onSelect)}
-                              className={`w-full py-1.5 px-2.5 rounded-lg flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                              className={`w-full min-h-[44px] py-2 px-2.5 rounded-lg flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
                                 item.active
                                   ? 'aura-nav-item-active'
                                   : 'text-[var(--app-muted)] hover:text-[var(--app-text)] hover:bg-[var(--app-surface-hover)]'
@@ -533,11 +535,16 @@ export function GroupedNavPanel({
                             >
                               <span className="min-w-0 flex flex-col">
                                 <span
-                                  className={`text-[13px] leading-tight truncate ${
+                                  className={`text-[13px] leading-tight truncate flex items-center gap-1.5 ${
                                     item.active ? 'font-semibold text-[var(--app-text)]' : 'font-medium'
                                   }`}
                                 >
-                                  {item.label}
+                                  <span className="truncate">{item.label}</span>
+                                  {item.tag && (
+                                    <span className="px-1.5 py-0.5 rounded bg-[#F5B700]/15 border border-[#F5B700]/35 text-[9px] font-bold uppercase tracking-wider text-[#F5B700] leading-none shrink-0">
+                                      {item.tag}
+                                    </span>
+                                  )}
                                 </span>
                                 <span className="text-[10.5px] leading-tight text-[var(--app-muted)] truncate mt-0.5">
                                   {item.hint}

@@ -167,3 +167,66 @@ export function MapCanvasSkeleton() {
     </div>
   );
 }
+
+export function ChampionshipListSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <div
+      className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
+      role="status"
+      aria-label="Carregando campeonatos"
+    >
+      {Array.from({ length: count }).map((_, idx) => (
+        <div
+          key={idx}
+          className="rounded-2xl bg-[var(--app-surface)] border border-[var(--app-border)] p-5 space-y-4"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <Bone className="h-3.5 w-28" />
+            <Bone className="h-3.5 w-16" />
+          </div>
+          <div className="space-y-2">
+            <Bone className="h-6 w-3/4" />
+            <Bone className="h-3.5 w-2/3" />
+          </div>
+          <div className="space-y-1.5 pt-1">
+            <div className="flex items-center justify-between">
+              <Bone className="h-3 w-12" />
+              <Bone className="h-3 w-10" />
+            </div>
+            <Bone className="h-1.5 w-full rounded-full" />
+          </div>
+          <div className="pt-3 border-t border-[var(--app-border)] flex items-center justify-between gap-2">
+            <Bone className="h-3.5 w-28" />
+            <Bone className="h-4 w-20" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function StandingsSkeleton({ rows = 5 }: { rows?: number }) {
+  return (
+    <div className="space-y-2" role="status" aria-label="Carregando classificação">
+      {Array.from({ length: rows }).map((_, idx) => (
+        <div
+          key={idx}
+          className="flex items-center justify-between gap-3 py-2.5 border-b border-[var(--app-border)]/60 last:border-b-0"
+        >
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <Bone className="h-4 w-5 shrink-0" />
+            <Bone className="w-7 h-7 rounded-full shrink-0" />
+            <Bone className="h-4 w-32 sm:w-44" />
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <Bone className="h-4 w-7" />
+            <Bone className="h-3.5 w-6" />
+            <Bone className="h-3.5 w-6" />
+            <Bone className="h-3.5 w-6 hidden sm:block" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+

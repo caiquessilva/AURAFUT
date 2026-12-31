@@ -507,8 +507,11 @@ export function HomeView({
               <Shuffle className="w-5 h-5 text-[#F5B700]" />
             </div>
             <div className="min-w-0">
-              <p className="font-display text-lg font-extrabold tracking-wide text-[#F8FAFC] leading-tight">
-                Rachão · Sorteio rápido
+              <p className="font-display text-lg font-extrabold tracking-wide text-[#F8FAFC] leading-tight flex flex-wrap items-center gap-2">
+                <span>Rachão · Sorteio rápido</span>
+                <span className="font-sans px-1.5 py-0.5 rounded bg-[#F5B700]/15 border border-[#F5B700]/40 text-[9.5px] font-bold uppercase tracking-wider text-[#F5B700] leading-none">
+                  Beta
+                </span>
               </p>
               <p className="text-xs text-[#94A3B8] truncate">
                 Times equilibrados em segundos · Teste grátis de 1h
@@ -694,8 +697,11 @@ export function HomeView({
             <Shuffle className="w-5 h-5 text-[#F5B700]" />
           </div>
           <div className="min-w-0">
-            <p className="font-display text-lg font-extrabold tracking-wide text-[#F8FAFC] leading-tight">
-              Rachão · Sorteio rápido
+            <p className="font-display text-lg font-extrabold tracking-wide text-[#F8FAFC] leading-tight flex flex-wrap items-center gap-2">
+              <span>Rachão · Sorteio rápido</span>
+              <span className="font-sans px-1.5 py-0.5 rounded bg-[#F5B700]/15 border border-[#F5B700]/40 text-[9.5px] font-bold uppercase tracking-wider text-[#F5B700] leading-none">
+                Beta
+              </span>
             </p>
             <p className="text-xs text-[#94A3B8] truncate">
               Times equilibrados em segundos · Teste grátis de 1h

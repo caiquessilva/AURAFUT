@@ -25,7 +25,7 @@ html[data-theme="black"] {
   --app-border: #22242D;
   --app-text: #F5F5F7;
   --app-text-secondary: #D4D4DC;
-  --app-muted: #989DA8;
+  --app-muted: #A1A8B5;
   --app-gold-text: #F5B700;
   --app-emerald-text: #10B981;
   --app-red-text: #EF4444;
@@ -83,10 +83,10 @@ html[data-theme="light"] {
   --app-bg-soft: #ECEEF2;
   --app-surface: #FFFFFF;
   --app-surface-hover: #F8F9FB;
-  --app-border: #E2E6ED;
+  --app-border: #D5DBE5;
   --app-text: #0F172A;
-  --app-text-secondary: #334155;
-  --app-muted: #64748B;
+  --app-text-secondary: #1E293B;
+  --app-muted: #475569;
   --app-gold-text: #9A6B00;
   --app-emerald-text: #047857;
   --app-red-text: #DC2626;

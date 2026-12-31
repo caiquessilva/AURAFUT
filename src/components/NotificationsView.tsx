@@ -638,7 +638,7 @@ export function NotificationsView({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[40px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs sm:text-sm font-medium text-[#F8FAFC] inline-flex items-center gap-2 hover:border-[#F5B700]/50 transition-colors cursor-pointer"
+          className="min-h-[44px] px-3.5 rounded-xl bg-[#151B26] border border-[#232B3A] text-xs sm:text-sm font-medium text-[#F8FAFC] inline-flex items-center gap-2 hover:border-[#F5B700]/50 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4 text-[#F5B700]" />
           Voltar
@@ -668,7 +668,7 @@ export function NotificationsView({
           <button
             type="button"
             onClick={() => setFilter('all')}
-            className={`min-h-[38px] px-2.5 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors ${
+            className={`min-h-[44px] px-2.5 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors cursor-pointer ${
               filter === 'all'
                 ? 'bg-[#F5B700] text-[#0B0E14]'
                 : 'text-[#94A3B8] hover:text-[#F8FAFC]'
@@ -679,7 +679,7 @@ export function NotificationsView({
           <button
             type="button"
             onClick={() => setFilter('unread')}
-            className={`min-h-[38px] px-2.5 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors ${
+            className={`min-h-[44px] px-2.5 sm:px-4 rounded-lg text-xs font-bold whitespace-nowrap tabular-nums transition-colors cursor-pointer ${
               filter === 'unread'
                 ? 'bg-[#F5B700] text-[#0B0E14]'
                 : 'text-[#94A3B8] hover:text-[#F8FAFC]'
